@@ -38,6 +38,8 @@ VALID_ACTIONS = {
     "overhead_strike",
     "block",
     "clash_lock",
+    "force_lift",
+    "force_throw",
     "spin_attack",
     "jump_flip",
     "dodge_back",

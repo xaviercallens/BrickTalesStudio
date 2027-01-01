@@ -2,6 +2,7 @@ extends Node3D
 
 const BrickCharScript := preload("res://scripts/brick_character.gd")
 const DuelArenaScript := preload("res://scripts/duel_arena.gd")
+const ForceThrowableScript := preload("res://artifacts/props/force_throwable.gd")
 
 @onready var arena: DuelArenaScript = $Arena
 @onready var camera: Camera3D = $MainCamera
@@ -24,8 +25,13 @@ var player_yaw: float = 0.0
 var cam_orbit_yaw: float = 0.0
 var player_attack_timer: float = 0.0
 var player_flip_timer: float = 0.0
+var player_force_throw_timer: float = 0.0
+var partner_knockback_timer: float = 0.0
+var jumps_remaining: int = 2
+var jump_was_held: bool = false
+var force_btn_was_held: bool = false
+var player_held_object: ForceThrowableScript = null
 var stud_score: int = 0
-var score_label: Label
 
 var cam_shake: float = 0.0
 var continuous_spark_cooldown: float = 0.0
@@ -36,6 +42,7 @@ var title_label: Label
 var act_label: Label
 var timer_label: Label
 var progress_bar: ProgressBar
+var score_label: Label
 var speaker_label: Label
 var dialogue_label: Label
 var mode_btn: Button
@@ -47,6 +54,7 @@ func _ready() -> void:
 	_setup_environment()
 	arena.build_arena()
 	arena.stud_collected.connect(_on_stud_collected)
+	arena.force_object_impact.connect(_on_force_object_impact)
 	story_data = _load_duel_story()
 	shots = story_data.get("shots", [])
 	total_duration = 0.0
@@ -58,28 +66,32 @@ func _ready() -> void:
 
 
 func _setup_environment() -> void:
+	# Ambiance Hangar Spatial sombre et contrastée (inspirée Light My Bricks)
+	# pour faire éclater les sabres laser LED, le portail violet et les briques vernies !
 	var env := Environment.new()
 	var sky := Sky.new()
 	var sky_mat := ProceduralSkyMaterial.new()
-	sky_mat.sky_top_color = Color("#122142")
-	sky_mat.sky_horizon_color = Color("#F29559")
-	sky_mat.ground_bottom_color = Color("#342118")
-	sky_mat.ground_horizon_color = Color("#C47D4E")
-	sky_mat.sun_angle_max = 28.0
+	sky_mat.sky_top_color = Color("#050812")
+	sky_mat.sky_horizon_color = Color("#161E34")
+	sky_mat.ground_bottom_color = Color("#070910")
+	sky_mat.ground_horizon_color = Color("#121828")
 	sky.sky_material = sky_mat
 
 	env.background_mode = Environment.BG_SKY
 	env.sky = sky
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.ambient_light_energy = 0.58
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color("#2C3854")
+	env.ambient_light_energy = 0.55
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
-	env.tonemap_exposure = 1.0
+	env.tonemap_exposure = 1.05
 	env.ssao_enabled = true
-	env.ssao_intensity = 1.5
+	env.ssao_intensity = 1.75
+	env.ssr_enabled = true
+	env.ssr_max_steps = 48
 	env.glow_enabled = true
-	env.glow_hdr_threshold = 1.45
-	env.glow_intensity = 0.55
-	env.glow_bloom = 0.14
+	env.glow_hdr_threshold = 1.15
+	env.glow_intensity = 0.72
+	env.glow_bloom = 0.22
 	world_env.environment = env
 
 
@@ -94,8 +106,8 @@ func _load_duel_story() -> Dictionary:
 	return {
 		"title": "Duel sur le Pont de Sable-Étoile (Secours)",
 		"characters": [
-			{"id": "leo", "name": "Léo le Chevalier", "archetype": "knight", "primary_color": "#2A6FDB", "accent_color": "#F2C94C", "saber_color": "#33E6FF"},
-			{"id": "zara", "name": "Capitaine Zara", "archetype": "captain", "primary_color": "#D93829", "accent_color": "#232730", "saber_color": "#FF3B5C"},
+			{"id": "leo", "name": "Léo le Chevalier", "archetype": "knight", "primary_color": "#1252C4", "accent_color": "#F5C724", "saber_color": "#1498FF"},
+			{"id": "zara", "name": "Capitaine Zara", "archetype": "captain", "primary_color": "#D61E2A", "accent_color": "#171B24", "saber_color": "#FF1828"},
 			{"id": "brik2", "name": "BRIK-2 le Droïde", "archetype": "droid", "primary_color": "#F4F6FA", "accent_color": "#1E56C5", "saber_color": "#000000"}
 		],
 		"shots": [
@@ -113,7 +125,6 @@ func _spawn_cast() -> void:
 		chars[cid] = c
 
 	if chars.has("brik2"):
-		chars["brik2"].position = Vector3(0.0, 0.70, -4.5)
 		chars["brik2"].look_at_from_position(Vector3(0.0, 0.70, -4.5), Vector3(0.0, 0.70, 2.0), Vector3.UP)
 
 
@@ -121,7 +132,6 @@ func _build_hud() -> void:
 	var canvas := CanvasLayer.new()
 	add_child(canvas)
 
-	# Bandeau supérieur gauche : Titre + Acte + Minuterie 00:00 / 03:00
 	var top_left := PanelContainer.new()
 	top_left.position = Vector2(18, 14)
 	canvas.add_child(top_left)
@@ -143,7 +153,7 @@ func _build_hud() -> void:
 	tl_box.add_child(title_label)
 
 	act_label = Label.new()
-	act_label.modulate = Color("#66E3FF")
+	act_label.modulate = Color("#4CC9FF")
 	act_label.add_theme_font_size_override("font_size", 15)
 	tl_box.add_child(act_label)
 
@@ -157,7 +167,7 @@ func _build_hud() -> void:
 	time_row.add_child(timer_label)
 
 	progress_bar = ProgressBar.new()
-	progress_bar.custom_minimum_size = Vector2(220, 16)
+	progress_bar.custom_minimum_size = Vector2(210, 16)
 	progress_bar.max_value = maxf(1.0, total_duration)
 	progress_bar.show_percentage = false
 	time_row.add_child(progress_bar)
@@ -168,11 +178,10 @@ func _build_hud() -> void:
 	score_label.add_theme_font_size_override("font_size", 15)
 	time_row.add_child(score_label)
 
-	# Barre d'actions en haut à droite
 	var top_right := HBoxContainer.new()
 	top_right.anchor_left = 1.0
 	top_right.anchor_right = 1.0
-	top_right.offset_left = -540
+	top_right.offset_left = -560
 	top_right.offset_right = -18
 	top_right.offset_top = 16
 	top_right.offset_bottom = 56
@@ -200,10 +209,9 @@ func _build_hud() -> void:
 	mode_btn.pressed.connect(_toggle_playable_mode)
 	top_right.add_child(mode_btn)
 
-	# Bandeau sous-titres cinéma en bas
 	var bottom_panel := PanelContainer.new()
-	bottom_panel.anchor_left = 0.08
-	bottom_panel.anchor_right = 0.92
+	bottom_panel.anchor_left = 0.06
+	bottom_panel.anchor_right = 0.94
 	bottom_panel.anchor_top = 0.78
 	bottom_panel.anchor_bottom = 0.97
 	canvas.add_child(bottom_panel)
@@ -225,14 +233,14 @@ func _build_hud() -> void:
 	b_box.add_child(speaker_label)
 
 	dialogue_label = Label.new()
-	dialogue_label.add_theme_font_size_override("font_size", 22)
+	dialogue_label.add_theme_font_size_override("font_size", 21)
 	dialogue_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	b_box.add_child(dialogue_label)
 
 	controls_hint = Label.new()
 	controls_hint.add_theme_font_size_override("font_size", 13)
 	controls_hint.modulate = Color("#B8C5D6")
-	controls_hint.text = "Démo 3 min active — Appuie sur G (ou le bouton) à tout moment pour piloter le héros à la manette USB ou au clavier !"
+	controls_hint.text = "Démo 3 min active — Appuie sur G à tout moment pour jouer (Sabre laser, Double Saut haut & Pouvoir de la Force) !"
 	b_box.add_child(controls_hint)
 
 
@@ -243,10 +251,13 @@ func _restart_demo() -> void:
 	shot_elapsed = 0.0
 	total_elapsed = 0.0
 	shot_fx_fired = false
+	player_held_object = null
+	for cid in chars.keys():
+		chars[cid].set_force_target(null)
 	arena.reset_crates()
 	play_btn.text = "Pause (Espace)"
 	mode_btn.text = "Prendre le contrôle (G)"
-	controls_hint.text = "Démo 3 min active — Appuie sur G à tout moment pour piloter le héros à la manette USB ou au clavier !"
+	controls_hint.text = "Démo 3 min active — Appuie sur G à tout moment pour jouer (Sabre laser, Double Saut haut & Pouvoir de la Force) !"
 
 	if not shots.is_empty():
 		var s0: Dictionary = shots[0]
@@ -269,6 +280,8 @@ func _jump_next_act() -> void:
 		return
 	playable_mode = false
 	mode_btn.text = "Prendre le contrôle (G)"
+	for cid in chars.keys():
+		chars[cid].set_force_target(null)
 	var cur_act: int = int(shots[current_shot_idx].get("act", 1))
 	var next_idx: int = 0
 	var acc_time: float = 0.0
@@ -289,11 +302,14 @@ func _jump_next_act() -> void:
 
 func _toggle_playable_mode() -> void:
 	playable_mode = not playable_mode
+	player_held_object = null
+	for cid in chars.keys():
+		chars[cid].set_force_target(null)
 	if playable_mode:
 		mode_btn.text = "Retour au Film (G)"
 		speaker_label.text = "MODE JEU — Contrôle de %s" % _char_display_name(controlled_id)
-		dialogue_label.text = "Stick Gauche / ZQSD : Bouger | A / Espace : Sauter | X / F : Coup de sabre | B / Maj : Salto | Y / Tab : Changer de héros"
-		controls_hint.text = "Manette USB détectée automatiquement (ou clavier) ! Frappe les caisses en briques pour les faire éclater !"
+		dialogue_label.text = "ZQSD/Stick : Bouger | Espace/A (x2) : Grand Double-Saut | F/X : Coup Laser | E/LB/Clic Droit : FORCE (Saisir & Jeter!) | Tab/Y : Héros"
+		controls_hint.text = "Pouvoir de la Force actif : appuie une 1ère fois sur E (ou LB manette) pour soulever une caisse, puis une 2e fois pour la jeter sur l'adversaire !"
 		if chars.has("leo"):
 			chars["leo"].set_saber_ignited(true)
 		if chars.has("zara"):
@@ -325,9 +341,19 @@ func _unhandled_input(event: InputEvent) -> void:
 			_switch_controlled_hero()
 		elif event.button_index == JOY_BUTTON_START:
 			_toggle_playable_mode()
+	elif event is InputEventMouseButton and event.pressed and playable_mode:
+		if event.button_index == MOUSE_BUTTON_RIGHT:
+			_trigger_player_force_power()
+		elif event.button_index == MOUSE_BUTTON_LEFT:
+			_trigger_player_saber_attack()
 
 
 func _switch_controlled_hero() -> void:
+	if is_instance_valid(player_held_object):
+		player_held_object.reset_now()
+		player_held_object = null
+	for cid in chars.keys():
+		chars[cid].set_force_target(null)
 	controlled_id = "zara" if controlled_id == "leo" else "leo"
 	speaker_label.text = "MODE JEU — Contrôle de %s" % _char_display_name(controlled_id)
 
@@ -361,6 +387,15 @@ func _on_stud_collected(value: int) -> void:
 	stud_score += value
 	if score_label:
 		score_label.text = "Tenons : %d" % stud_score
+
+
+func _on_force_object_impact(_impact_pos: Vector3, hit_target: Node3D) -> void:
+	cam_shake = 0.34
+	if is_instance_valid(hit_target) and playable_mode:
+		partner_knockback_timer = 0.75
+		stud_score += 250
+		if score_label:
+			score_label.text = "Tenons : %d" % stud_score
 
 
 func _process(delta: float) -> void:
@@ -404,7 +439,6 @@ func _process_cinematic_duel(delta: float) -> void:
 	timer_label.text = "%s / %s" % [_format_mmss(total_elapsed), _format_mmss(total_duration)]
 	progress_bar.value = total_elapsed
 
-	# Déplacement fluide & actions des 2 duellistes + BRIK-2
 	var leo: BrickCharScript = chars.get("leo")
 	var zara: BrickCharScript = chars.get("zara")
 	var brik2: BrickCharScript = chars.get("brik2")
@@ -429,34 +463,57 @@ func _process_cinematic_duel(delta: float) -> void:
 	if brik2:
 		brik2.set_action(str(shot.get("brik2_action", "idle")))
 
-	# Effets spéciaux de combat (étincelles, bris de caisses, flash)
 	var fx := str(shot.get("fx", "none"))
 	var clash_mid := Vector3(0.0, 1.35, 0.0)
 	if leo and zara:
 		clash_mid = (leo.get_blade_tip_global_position() + zara.get_blade_tip_global_position()) * 0.5
 
-	if not shot_fx_fired and shot_elapsed > 0.55:
+	if not shot_fx_fired and shot_elapsed > 0.40:
 		shot_fx_fired = true
 		match fx:
 			"clash_sparks", "saber_ignite", "hyper_flash":
-				arena.spawn_clash_sparks(clash_mid, 18)
+				arena.spawn_clash_sparks(clash_mid, 20)
+				arena.spawn_force_shockwave(clash_mid, Color("#28C8FF"))
 				cam_shake = 0.22
 			"crate_smash_0":
-				arena.smash_crate(0)
-				cam_shake = 0.28
+				arena.smash_crate(0); cam_shake = 0.28
 			"crate_smash_1":
-				arena.smash_crate(1)
-				cam_shake = 0.28
+				arena.smash_crate(1); cam_shake = 0.28
 			"crate_smash_2":
-				arena.smash_crate(2)
-				cam_shake = 0.30
+				arena.smash_crate(2); cam_shake = 0.30
+			"force_grab_0_leo":
+				var obj0 := arena.get_throwable(0)
+				if obj0 and leo:
+					obj0.reset_now()
+					obj0.force_grab(leo, Color("#1498FF"))
+					leo.set_force_target(obj0)
+					arena.spawn_force_shockwave(obj0.global_position, Color("#1498FF"))
+			"force_throw_0_at_zara":
+				var obj0 := arena.get_throwable(0)
+				if obj0 and leo and zara:
+					leo.set_force_target(null)
+					obj0.force_throw_at(zara.global_position + Vector3(0.0, 1.2, 0.0), zara, 16.0)
+					arena.spawn_force_shockwave(leo.global_position + Vector3(0.8, 1.2, 0.0), Color("#1498FF"))
+			"force_grab_1_zara":
+				var obj1 := arena.get_throwable(1)
+				if obj1 and zara:
+					obj1.reset_now()
+					obj1.force_grab(zara, Color("#FF2238"))
+					zara.set_force_target(obj1)
+					arena.spawn_force_shockwave(obj1.global_position, Color("#FF2238"))
+			"force_throw_1_at_leo":
+				var obj1 := arena.get_throwable(1)
+				if obj1 and zara and leo:
+					zara.set_force_target(null)
+					obj1.force_throw_at(leo.global_position + Vector3(0.0, 1.2, 0.0), leo, 16.0)
+					arena.spawn_force_shockwave(zara.global_position + Vector3(-0.8, 1.2, 0.0), Color("#FF2238"))
 
 	if fx == "clash_continuous":
 		continuous_spark_cooldown -= delta
 		if continuous_spark_cooldown <= 0.0:
-			continuous_spark_cooldown = 0.16
-			arena.spawn_clash_sparks(clash_mid, 8)
-			cam_shake = 0.14
+			continuous_spark_cooldown = 0.14
+			arena.spawn_clash_sparks(clash_mid, 10)
+			cam_shake = 0.15
 
 	_update_cinematic_camera(shot, leo, zara, delta)
 
@@ -465,7 +522,7 @@ func _update_cinematic_camera(shot: Dictionary, leo: BrickCharScript, zara: Bric
 	var cam_mode := str(shot.get("camera", "wide_arena"))
 	var mid := Vector3(0.0, 1.2, 0.0)
 	if leo and zara:
-		mid = (leo.position + zara.position) * 0.5 + Vector3(0.0, 1.15, 0.0)
+		mid = (leo.position + zara.position) * 0.5 + Vector3(0.0, 1.25, 0.0)
 
 	var desired_pos := Vector3(0.0, 4.4, 9.6)
 	var look_target := mid
@@ -473,32 +530,78 @@ func _update_cinematic_camera(shot: Dictionary, leo: BrickCharScript, zara: Bric
 	match cam_mode:
 		"over_shoulder_leo":
 			if leo and zara:
-				desired_pos = leo.position + Vector3(-2.6, 2.1, 3.2)
-				look_target = zara.position + Vector3(0.0, 1.1, 0.0)
+				desired_pos = leo.position + Vector3(-2.8, 2.2, 3.6)
+				look_target = zara.position + Vector3(0.0, 1.2, 0.0)
 		"over_shoulder_zara":
 			if leo and zara:
-				desired_pos = zara.position + Vector3(2.6, 2.1, 3.2)
-				look_target = leo.position + Vector3(0.0, 1.1, 0.0)
+				desired_pos = zara.position + Vector3(2.8, 2.2, 3.6)
+				look_target = leo.position + Vector3(0.0, 1.2, 0.0)
 		"clash_closeup":
-			desired_pos = mid + Vector3(sin(anim_clock * 0.9) * 1.4, 0.95, 3.35)
+			desired_pos = mid + Vector3(sin(anim_clock * 0.9) * 1.4, 0.85, 3.65)
 			look_target = mid
 		"hero_low_angle":
-			desired_pos = mid + Vector3(-2.4, 0.65, 4.4)
+			desired_pos = mid + Vector3(-2.4, 0.65, 4.6)
 			look_target = mid + Vector3(0.0, 0.35, 0.0)
 		"bridge_tracking":
-			desired_pos = mid + Vector3(0.0, 2.8, 6.2)
+			desired_pos = mid + Vector3(0.0, 2.9, 6.6)
 			look_target = mid
 		"dramatic_orbit":
 			var ang := anim_clock * 0.65
-			desired_pos = mid + Vector3(sin(ang) * 6.8, 2.6, cos(ang) * 6.8)
+			desired_pos = mid + Vector3(sin(ang) * 7.0, 2.7, cos(ang) * 7.0)
 			look_target = mid
 		_:
-			desired_pos = Vector3(sin(anim_clock * 0.25) * 1.2, 4.3, 9.5)
-			look_target = Vector3(0.0, 1.2, -0.4)
+			desired_pos = Vector3(sin(anim_clock * 0.25) * 1.2, 4.5, 9.8)
+			look_target = Vector3(0.0, 1.3, -0.4)
 
 	var shake_off := Vector3(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0), 0.0) * cam_shake
 	camera.position = camera.position.lerp(desired_pos, clampf(delta * 3.4, 0.0, 1.0)) + shake_off
 	camera.look_at(look_target, Vector3.UP)
+
+
+func _trigger_player_saber_attack() -> void:
+	var hero: BrickCharScript = chars.get(controlled_id)
+	var partner: BrickCharScript = chars.get("zara" if controlled_id == "leo" else "leo")
+	if not hero or player_attack_timer > 0.0:
+		return
+	player_attack_timer = 0.42
+	if arena.smash_nearest_crate(hero.global_position, 2.8):
+		cam_shake = 0.25
+	if partner and hero.position.distance_to(partner.position) < 2.8:
+		var mid := (hero.get_blade_tip_global_position() + partner.get_blade_tip_global_position()) * 0.5
+		arena.spawn_clash_sparks(mid, 22)
+		arena.spawn_force_shockwave(mid, hero.saber_color)
+		cam_shake = 0.26
+		partner.set_action("block")
+
+
+func _trigger_player_force_power() -> void:
+	var hero: BrickCharScript = chars.get(controlled_id)
+	var partner: BrickCharScript = chars.get("zara" if controlled_id == "leo" else "leo")
+	if not hero:
+		return
+
+	# Si un objet est déjà en lévitation -> LANCER AVEC LA FORCE sur l'adversaire !
+	if is_instance_valid(player_held_object) and player_held_object.state == ForceThrowableScript.State.HELD:
+		var target_pos := hero.global_position + (-hero.global_transform.basis.z) * 10.0 + Vector3(0.0, 1.1, 0.0)
+		var target_node: Node3D = null
+		if partner and hero.global_position.distance_to(partner.global_position) < 14.0:
+			target_pos = partner.global_position + Vector3(0.0, 1.1, 0.0)
+			target_node = partner
+		player_held_object.force_throw_at(target_pos, target_node, 18.0)
+		arena.spawn_force_shockwave(hero.global_position + (-hero.global_transform.basis.z) * 1.1 + Vector3(0.0, 1.1, 0.0), hero.saber_color)
+		hero.set_force_target(null)
+		player_held_object = null
+		player_force_throw_timer = 0.45
+		cam_shake = 0.20
+		return
+
+	# Sinon -> SAISIR l'objet LEGO le plus proche avec la Force !
+	var candidate := arena.find_nearest_grabbable(hero.global_position, 8.5)
+	if candidate:
+		candidate.force_grab(hero, hero.saber_color)
+		player_held_object = candidate
+		hero.set_force_target(candidate)
+		arena.spawn_force_shockwave(candidate.global_position, hero.saber_color)
 
 
 func _process_playable_mode(delta: float) -> void:
@@ -507,7 +610,6 @@ func _process_playable_mode(delta: float) -> void:
 	if not hero:
 		return
 
-	# Entrées Manette USB (Joypad 0) + Clavier
 	var move_x := Input.get_joy_axis(0, JOY_AXIS_LEFT_X)
 	var move_z := Input.get_joy_axis(0, JOY_AXIS_LEFT_Y)
 	if absf(move_x) < 0.18:
@@ -527,26 +629,34 @@ func _process_playable_mode(delta: float) -> void:
 	var look_x := Input.get_joy_axis(0, JOY_AXIS_RIGHT_X)
 	if absf(look_x) > 0.2:
 		cam_orbit_yaw -= look_x * delta * 2.2
-	if Input.is_key_pressed(KEY_E):
-		cam_orbit_yaw -= delta * 1.8
 
 	var move_dir := Vector3(move_x, 0.0, move_z).rotated(Vector3.UP, cam_orbit_yaw)
 	if move_dir.length() > 1.0:
 		move_dir = move_dir.normalized()
 
-	# Déplacement physique CharacterBody3D + move_and_slide() sur les marches/plateformes en briques !
-	var speed := 6.0
+	# Déplacement physique CharacterBody3D + Grand Double-Saut Jedi !
+	var speed := 6.6
 	hero.floor_max_angle = deg_to_rad(52.0)
 	hero.floor_snap_length = 0.25
 	hero.velocity.x = lerpf(hero.velocity.x, move_dir.x * speed, clampf(delta * 14.0, 0.0, 1.0))
 	hero.velocity.z = lerpf(hero.velocity.z, move_dir.z * speed, clampf(delta * 14.0, 0.0, 1.0))
 
-	var jump_pressed := Input.is_key_pressed(KEY_SPACE) or Input.is_joy_button_pressed(0, JOY_BUTTON_A)
 	if hero.is_on_floor():
-		if jump_pressed:
-			hero.velocity.y = 7.4
-	else:
-		hero.velocity.y -= 18.5 * delta
+		jumps_remaining = 2
+
+	var jump_now := Input.is_key_pressed(KEY_SPACE) or Input.is_joy_button_pressed(0, JOY_BUTTON_A)
+	if jump_now and not jump_was_held and jumps_remaining > 0:
+		if jumps_remaining == 2:
+			hero.velocity.y = 10.6 # Premier grand saut Jedi !
+		else:
+			hero.velocity.y = 10.0 # Double-saut salto dans les airs !
+			player_flip_timer = 0.55
+		arena.spawn_force_shockwave(hero.global_position + Vector3(0.0, 0.15, 0.0), hero.saber_color)
+		jumps_remaining -= 1
+	jump_was_held = jump_now
+
+	if not hero.is_on_floor():
+		hero.velocity.y -= 21.0 * delta
 
 	hero.move_and_slide()
 	hero.position.x = clampf(hero.position.x, -10.5, 10.5)
@@ -559,16 +669,16 @@ func _process_playable_mode(delta: float) -> void:
 		player_yaw = atan2(-move_dir.x, -move_dir.z)
 		hero.rotation.y = lerp_angle(hero.rotation.y, player_yaw, clampf(delta * 10.0, 0.0, 1.0))
 
-	# Attaque sabre (Manette X / RB ou Clavier F)
+	# Coup de sabre laser (F / Manette X ou RB)
 	var attack_pressed := Input.is_key_pressed(KEY_F) or Input.is_joy_button_pressed(0, JOY_BUTTON_X) or Input.is_joy_button_pressed(0, JOY_BUTTON_RIGHT_SHOULDER)
-	if attack_pressed and player_attack_timer <= 0.0:
-		player_attack_timer = 0.42
-		if arena.smash_nearest_crate(hero.global_position, 2.8):
-			cam_shake = 0.25
-		if partner and hero.position.distance_to(partner.position) < 2.6:
-			arena.spawn_clash_sparks((hero.get_blade_tip_global_position() + partner.get_blade_tip_global_position()) * 0.5, 16)
-			cam_shake = 0.22
-			partner.set_action("block")
+	if attack_pressed:
+		_trigger_player_saber_attack()
+
+	# Pouvoir de la Force : saisir & jeter des objets (E / Manette LB)
+	var force_now := Input.is_key_pressed(KEY_E) or Input.is_joy_button_pressed(0, JOY_BUTTON_LEFT_SHOULDER)
+	if force_now and not force_btn_was_held:
+		_trigger_player_force_power()
+	force_btn_was_held = force_now
 
 	var flip_pressed := Input.is_key_pressed(KEY_SHIFT) or Input.is_joy_button_pressed(0, JOY_BUTTON_B)
 	if flip_pressed and player_flip_timer <= 0.0:
@@ -576,8 +686,14 @@ func _process_playable_mode(delta: float) -> void:
 
 	player_attack_timer = maxf(0.0, player_attack_timer - delta)
 	player_flip_timer = maxf(0.0, player_flip_timer - delta)
+	player_force_throw_timer = maxf(0.0, player_force_throw_timer - delta)
+	partner_knockback_timer = maxf(0.0, partner_knockback_timer - delta)
 
-	if player_attack_timer > 0.0:
+	if player_force_throw_timer > 0.0:
+		hero.set_action("force_throw")
+	elif is_instance_valid(player_held_object) and player_held_object.state == ForceThrowableScript.State.HELD:
+		hero.set_action("force_lift")
+	elif player_attack_timer > 0.0:
 		hero.set_action("slash_right")
 	elif player_flip_timer > 0.0:
 		hero.set_action("jump_flip")
@@ -586,14 +702,15 @@ func _process_playable_mode(delta: float) -> void:
 	else:
 		hero.set_action("guard")
 
-	# Le partenaire regarde le joueur et se met en garde amicale
 	if partner:
 		partner.look_at(Vector3(hero.position.x, partner.position.y, hero.position.z), Vector3.UP)
-		if player_attack_timer <= 0.0:
+		if partner_knockback_timer > 0.0:
+			partner.set_action("knockback")
+		elif player_attack_timer <= 0.0:
 			partner.set_action("guard")
 
-	var cam_offset := Vector3(0.0, 3.2, 6.2).rotated(Vector3.UP, cam_orbit_yaw)
+	var cam_offset := Vector3(0.0, 3.3, 6.6).rotated(Vector3.UP, cam_orbit_yaw)
 	var desired_cam := hero.position + cam_offset
 	var shake_off := Vector3(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0), 0.0) * cam_shake
 	camera.position = camera.position.lerp(desired_cam, clampf(delta * 6.0, 0.0, 1.0)) + shake_off
-	camera.look_at(hero.position + Vector3(0.0, 1.2, 0.0), Vector3.UP)
+	camera.look_at(hero.position + Vector3(0.0, 1.3, 0.0), Vector3.UP)

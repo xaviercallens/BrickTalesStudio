@@ -7,18 +7,18 @@
       "id": "leo",
       "name": "Léo le Chevalier",
       "archetype": "knight",
-      "primary_color": "#2A6FDB",
-      "accent_color": "#F2C94C",
-      "saber_color": "#33E6FF",
+      "primary_color": "#1252C4",
+      "accent_color": "#F5C724",
+      "saber_color": "#1498FF",
       "voice_id": "fr-FR-EloiseNeural"
     },
     {
       "id": "zara",
       "name": "Capitaine Zara",
       "archetype": "captain",
-      "primary_color": "#D93829",
-      "accent_color": "#232730",
-      "saber_color": "#FF3B5C",
+      "primary_color": "#D61E2A",
+      "accent_color": "#171B24",
+      "saber_color": "#FF1828",
       "voice_id": "fr-FR-DeniseNeural"
     },
     {
@@ -143,40 +143,40 @@
       "brik2_action": "talk_bounce", "fx": "clash_continuous"
     },
     {
-      "id": 13, "act": 3, "act_title": "Acte III — Le Choc sur le Pont Central",
+      "id": 13, "act": 3, "act_title": "Acte III — Pouvoir de la Force & Objets Lancés",
       "speaker": "leo",
-      "dialogue": "Poussée galactique ! Attention à la caisse de briques rouge !",
-      "duration_sec": 6.5, "camera": "bridge_tracking",
-      "leo_pos": [-2.7, 0.25, 1.1], "leo_action": "slash_right", "leo_saber": true,
-      "zara_pos": [0.5, 0.25, 0.6], "zara_action": "knockback", "zara_saber": true,
-      "brik2_action": "droid_spin", "fx": "crate_smash_0"
+      "dialogue": "Je concentre le pouvoir de la Force… Regarde cette caisse rouge s'envoler toute seule !",
+      "duration_sec": 6.5, "camera": "over_shoulder_leo",
+      "leo_pos": [-2.6, 0.25, 0.2], "leo_action": "force_lift", "leo_saber": true,
+      "zara_pos": [2.4, 0.25, 0.2], "zara_action": "guard", "zara_saber": true,
+      "brik2_action": "droid_spin", "fx": "force_grab_0_leo"
     },
     {
-      "id": 14, "act": 3, "act_title": "Acte III — Le Choc sur le Pont Central",
+      "id": 14, "act": 3, "act_title": "Acte III — Pouvoir de la Force & Objets Lancés",
       "speaker": "zara",
-      "dialogue": "Haha ! Des pièces partout ! Salto par-dessus les briques !",
+      "dialogue": "Oh là là ! Projection de la Force ! Grand saut héroïque par-dessus la caisse qui explose !",
       "duration_sec": 6.5, "camera": "wide_arena",
-      "leo_pos": [-1.8, 0.25, 0.8], "leo_action": "guard", "leo_saber": true,
-      "zara_pos": [1.9, 0.25, 0.6], "zara_action": "jump_flip", "zara_saber": true,
-      "brik2_action": "cheer", "fx": "none"
+      "leo_pos": [-2.3, 0.25, 0.2], "leo_action": "force_throw", "leo_saber": true,
+      "zara_pos": [2.2, 0.25, 0.2], "zara_action": "jump_flip", "zara_saber": true,
+      "brik2_action": "cheer", "fx": "force_throw_0_at_zara"
     },
     {
-      "id": 15, "act": 3, "act_title": "Acte III — Le Choc sur le Pont Central",
+      "id": 15, "act": 3, "act_title": "Acte III — Pouvoir de la Force & Objets Lancés",
       "speaker": "zara",
-      "dialogue": "Enchaînement turbo à droite puis à gauche !",
-      "duration_sec": 7.5, "camera": "dramatic_orbit",
-      "leo_pos": [0.4, 0.25, 0.3], "leo_action": "slash_right", "leo_saber": true,
-      "zara_pos": [1.85, 0.25, 0.3], "zara_action": "slash_left", "zara_saber": true,
-      "brik2_action": "talk_bounce", "fx": "clash_sparks"
+      "dialogue": "À mon tour d'utiliser la Force ! Je soulève la caisse dorée !",
+      "duration_sec": 7.5, "camera": "over_shoulder_zara",
+      "leo_pos": [-2.5, 0.25, 0.1], "leo_action": "guard", "leo_saber": true,
+      "zara_pos": [2.5, 0.25, 0.1], "zara_action": "force_lift", "zara_saber": true,
+      "brik2_action": "talk_bounce", "fx": "force_grab_1_zara"
     },
     {
-      "id": 16, "act": 3, "act_title": "Acte III — Le Choc sur le Pont Central",
+      "id": 16, "act": 3, "act_title": "Acte III — Pouvoir de la Force & Objets Lancés",
       "speaker": "zara",
-      "dialogue": "Et boum ! La caisse dorée explose en mille tenons brillants !",
-      "duration_sec": 7.0, "camera": "over_shoulder_zara",
-      "leo_pos": [1.0, 0.25, 0.5], "leo_action": "dodge_back", "leo_saber": true,
-      "zara_pos": [2.8, 0.25, 1.1], "zara_action": "overhead_strike", "zara_saber": true,
-      "brik2_action": "droid_spin", "fx": "crate_smash_1"
+      "dialogue": "Attention Léo, caisse turbo envoyée par la Force ! BOUM en mille briques !",
+      "duration_sec": 7.0, "camera": "bridge_tracking",
+      "leo_pos": [-2.2, 0.25, 0.1], "leo_action": "jump_flip", "leo_saber": true,
+      "zara_pos": [2.2, 0.25, 0.1], "zara_action": "force_throw", "zara_saber": true,
+      "brik2_action": "droid_spin", "fx": "force_throw_1_at_leo"
     },
     {
       "id": 17, "act": 3, "act_title": "Acte III — Le Choc sur le Pont Central",

@@ -72,42 +72,42 @@ static func evaluate_minifig_pose(action: String, t: float) -> Dictionary:
 			pose["cape_x"] = -0.58 - absf(s) * 0.20
 
 		"slash_right":
-			# Grand coup horizontal vers l'AVANT-GAUCHE (sabre bien devant le personnage)
-			var s := sin(t * 8.5)
-			pose["body_y"] = absf(s) * 0.08
-			pose["torso_rot"] = Vector3(-0.14, 0.50 * s, 0.0)
-			pose["head_rot"] = Vector3(0.05, -0.40 * s, 0.0)
-			pose["l_leg_x"] = 0.34
-			pose["r_leg_x"] = -0.32
-			pose["l_arm_rot"] = Vector3(0.45, 0.0, -0.35)
-			pose["r_arm_rot"] = Vector3(0.58 + s * 0.35, 0.35 * s, -0.15 + s * 0.45)
-			pose["r_hand_rot"] = Vector3(-0.35, 0.0, -0.35 * s)
-			pose["cape_x"] = -0.48 - absf(s) * 0.22
+			# Grand coup laser rapide avec arc large devant le personnage
+			var s := sin(t * 10.5)
+			pose["body_y"] = absf(s) * 0.14
+			pose["torso_rot"] = Vector3(-0.18, 0.72 * s, 0.0)
+			pose["head_rot"] = Vector3(0.06, -0.55 * s, 0.0)
+			pose["l_leg_x"] = 0.40
+			pose["r_leg_x"] = -0.36
+			pose["l_arm_rot"] = Vector3(0.45, 0.0, -0.45)
+			pose["r_arm_rot"] = Vector3(0.62 + s * 0.45, 0.48 * s, -0.22 + s * 0.65)
+			pose["r_hand_rot"] = Vector3(-0.42, 0.0, -0.48 * s)
+			pose["cape_x"] = -0.58 - absf(s) * 0.25
 
 		"slash_left":
-			var s := cos(t * 8.5)
-			pose["body_y"] = absf(s) * 0.08
-			pose["torso_rot"] = Vector3(-0.14, -0.50 * s, 0.0)
-			pose["head_rot"] = Vector3(0.05, 0.40 * s, 0.0)
-			pose["l_leg_x"] = -0.28
-			pose["r_leg_x"] = 0.32
-			pose["l_arm_rot"] = Vector3(0.65, 0.0, -0.28)
-			pose["r_arm_rot"] = Vector3(0.55 - s * 0.35, -0.30 * s, -0.25 - s * 0.40)
-			pose["r_hand_rot"] = Vector3(-0.32, 0.0, 0.30 * s)
-			pose["cape_x"] = -0.48 - absf(s) * 0.22
+			var s := cos(t * 10.5)
+			pose["body_y"] = absf(s) * 0.14
+			pose["torso_rot"] = Vector3(-0.18, -0.72 * s, 0.0)
+			pose["head_rot"] = Vector3(0.06, 0.55 * s, 0.0)
+			pose["l_leg_x"] = -0.34
+			pose["r_leg_x"] = 0.38
+			pose["l_arm_rot"] = Vector3(0.68, 0.0, -0.35)
+			pose["r_arm_rot"] = Vector3(0.58 - s * 0.45, -0.42 * s, -0.28 - s * 0.55)
+			pose["r_hand_rot"] = Vector3(-0.40, 0.0, 0.42 * s)
+			pose["cape_x"] = -0.58 - absf(s) * 0.25
 
 		"overhead_strike":
-			# Arme levée HAUT DEVANT puis abattue vers l'AVANT
-			var s := sin(t * 7.2)
-			var swing := lerpf(1.35, 0.28, (s + 1.0) * 0.5)
-			pose["body_y"] = maxf(0.0, -s) * 0.26
-			pose["torso_rot"] = Vector3(-0.20 * ((s + 1.0) * 0.5), 0.08, 0.0)
-			pose["l_leg_x"] = 0.36
-			pose["r_leg_x"] = -0.32
-			pose["l_arm_rot"] = Vector3(swing * 0.75, 0.0, 0.15)
-			pose["r_arm_rot"] = Vector3(swing, 0.10, -0.15)
-			pose["r_hand_rot"] = Vector3(-0.40, 0.0, 0.0)
-			pose["cape_x"] = -0.52
+			# Saut d'attaque + sabre levé très haut puis abattu avec puissance
+			var s := sin(t * 8.2)
+			var swing := lerpf(1.55, 0.20, (s + 1.0) * 0.5)
+			pose["body_y"] = maxf(0.0, -s) * 0.95
+			pose["torso_rot"] = Vector3(-0.24 * ((s + 1.0) * 0.5), 0.10, 0.0)
+			pose["l_leg_x"] = 0.42
+			pose["r_leg_x"] = -0.38
+			pose["l_arm_rot"] = Vector3(swing * 0.78, 0.0, 0.18)
+			pose["r_arm_rot"] = Vector3(swing, 0.12, -0.15)
+			pose["r_hand_rot"] = Vector3(-0.45, 0.0, 0.0)
+			pose["cape_x"] = -0.68
 
 		"block":
 			# Parade défensive : sabre devant le buste en diagonale (lame en haut-avant)
@@ -134,23 +134,49 @@ static func evaluate_minifig_pose(action: String, t: float) -> Dictionary:
 			pose["r_hand_rot"] = Vector3(-0.45, 0.0, -0.24)
 			pose["cape_x"] = -0.46
 
+		"force_lift":
+			# Pouvoir de la Force : main gauche tendue droit devant pour soulever un objet !
+			var pulse := sin(t * 7.0) * 0.06
+			pose["body_y"] = 0.04 + absf(sin(t * 3.5)) * 0.04
+			pose["torso_rot"] = Vector3(-0.10, -0.18, 0.0)
+			pose["head_rot"] = Vector3(0.05, 0.16, 0.0)
+			pose["l_leg_x"] = 0.32
+			pose["r_leg_x"] = -0.28
+			pose["l_arm_rot"] = Vector3(1.52 + pulse, 0.0, -0.05)
+			pose["r_arm_rot"] = Vector3(0.32, 0.15, 0.22)
+			pose["r_hand_rot"] = Vector3(-0.12, 0.0, 0.0)
+			pose["cape_x"] = -0.38
+
+		"force_throw":
+			# Projection de la Force : poussée puissante de la main gauche vers l'adversaire !
+			pose["body_y"] = 0.12
+			pose["torso_rot"] = Vector3(-0.28, -0.32, 0.0)
+			pose["head_rot"] = Vector3(0.12, 0.28, 0.0)
+			pose["l_leg_x"] = 0.45
+			pose["r_leg_x"] = -0.45
+			pose["l_arm_rot"] = Vector3(1.68, 0.0, 0.12)
+			pose["r_arm_rot"] = Vector3(0.15, 0.0, 0.35)
+			pose["cape_x"] = -0.72
+
 		"spin_attack":
-			pose["body_y"] = 0.32 + absf(sin(t * 6.0)) * 0.20
-			pose["body_rot"] = Vector3(0.0, fmod(t * 11.5, TAU), 0.0)
+			pose["body_y"] = 0.95 + absf(sin(t * 5.2)) * 0.65
+			pose["body_rot"] = Vector3(0.0, fmod(t * 13.0, TAU), 0.0)
 			pose["torso_rot"] = Vector3(-0.14, 0.0, 0.0)
 			pose["l_arm_rot"] = Vector3(0.85, 0.0, -0.55)
-			pose["r_arm_rot"] = Vector3(1.45, 0.0, 0.55)
-			pose["cape_x"] = -0.78
+			pose["r_arm_rot"] = Vector3(0.75, 0.0, 0.65)
+			pose["r_hand_rot"] = Vector3(-0.35, 0.0, 0.0)
+			pose["cape_x"] = -0.85
 
 		"jump_flip":
-			var phase := fmod(t * 1.9, 1.0)
-			pose["body_y"] = sin(phase * PI) * 1.45
+			# Grand saut héroïque Jedi (hauteur max ~2.85 m + salto complet !)
+			var phase := fmod(t * 1.55, 1.0)
+			pose["body_y"] = sin(phase * PI) * 2.85
 			pose["body_rot"] = Vector3(-phase * TAU, 0.0, 0.0)
-			pose["l_leg_x"] = 0.55
+			pose["l_leg_x"] = 0.65
 			pose["r_leg_x"] = 0.45
-			pose["l_arm_rot"] = Vector3(1.55, 0.0, -0.35)
-			pose["r_arm_rot"] = Vector3(1.65, 0.0, 0.35)
-			pose["cape_x"] = -0.75
+			pose["l_arm_rot"] = Vector3(1.65, 0.0, -0.38)
+			pose["r_arm_rot"] = Vector3(1.45, 0.0, 0.35)
+			pose["cape_x"] = -0.88
 
 		"dodge_back":
 			pose["body_y"] = absf(sin(t * 6.0)) * 0.36
