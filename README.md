@@ -1,56 +1,113 @@
+<div align="center">
+
 # BrickTales Studio
 
-[![Godot 4.7](https://img.shields.io/badge/Godot-4.7.1%20Forward%2B-478CBF?logo=godotengine&logoColor=white)](https://godotengine.org/)
+**Le studio 3D open-source pour tout public et les enfants : crée tes propres jeux en briques et tes petits films d'animation !**
+
+[![Godot 4.7](https://img.shields.io/badge/Godot-4.7%20Forward%2B-478CBF?logo=godotengine&logoColor=white)](https://godotengine.org/)
+[![Jolt Physics](https://img.shields.io/badge/Physique-Jolt%20Physics%203D-2EA043)](https://github.com/jrouwe/JoltPhysics)
+[![LDraw CC BY 4.0](https://img.shields.io/badge/Briques-LDraw%20CC%20BY%204.0-F5C724)](https://www.ldraw.org/)
+[![Tout Public & Enfants](https://img.shields.io/badge/Public-Familles%20%26%20Enfants-FF6B6B)](CODE_OF_CONDUCT.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-Projet open-source père-fils pour créer des **jeux 3D en briques haute qualité** et un **studio de courts-métrages interactifs pilotés à la voix**, construit sur **Godot 4.7.1 Forward+** et connecté à l'écosystème IA & XR `xaviercallens/*`.
+![Duel de sabres laser en briques dans le Hangar Spatial](docs/images/hero_duel_hangar.jpg)
 
-> **Note Propriété Intellectuelle :** Projet indépendant (licence MIT), non affilié ni approuvé par The LEGO Group ni par Disney/Lucasfilm. Tout le contenu publié dans ce dépôt utilise des créations originales et des assets ouverts (MIT / CC0 / CC BY 4.0 LDraw). Voir [docs/RIGHTS_AND_LICENSES.md](docs/RIGHTS_AND_LICENSES.md).
+*Projet indépendant 100 % gratuit, sans publicité et sans suivi — conçu en binôme parent-enfant pour apprendre la 3D, la physique, le jeu vidéo et le cinéma d'animation en s'amusant.*
+
+</div>
 
 ---
 
-## Étape 1 prête à lancer : Démo Combat 3 Minutes (2 Personnages en Briques)
+## Galerie — Ce que tu peux déjà faire dans BrickTales Studio
 
-Double-cliquez sur **`lancer_demo_combat_3min.cmd`** (ou lancez avec Godot 4.7.1) :
+| Sabres LED Polycarbonate (4 couleurs) | Pouvoir de la Force : Saisir & Jeter des objets ! |
+| :---: | :---: |
+| ![Vitrine des sabres laser LED en briques](docs/images/sabers_led_showcase.jpg) | ![Lévitation télékinétique d'une caisse LEGO avec la Force](docs/images/force_telekinesis.jpg) |
+| **Grands Sauts Héroïques Jedi (Double-Saut)** | **Arène Hangar Spatial & Portail Violet** |
+| ![Grand saut Jedi par-dessus le pont](docs/images/high_force_jump.jpg) | ![Vue d'ensemble du Hangar Spatial en briques](docs/images/arena_overview.jpg) |
 
-```powershell
-& "d:\xdev\GODOT\Godot_v4.7.1-stable_win64.exe" --path "d:\xdev\BrickTalesStudio\godot_project" scenes/DuelDemo.tscn
+### Analyse Mouvements & Transitions Fluides (QA Vidéo 10 FPS)
+
+Tous les mouvements clés utilisent **Jolt Physics** + un **solveur de transitions du 2e ordre** (ressorts-amortisseurs par articulation), vérifiés image par image toutes les `0,1 s` :
+
+| Coup Laser Diagonal 120° Rentrant (Haut-Droite → Bas-Gauche) | Pouvoir de la Force : Lévitation → Projection → Explosion Briques |
+| :---: | :---: |
+| ![Planche QA 10 FPS du coup laser diagonal 120 degrés](docs/images/qa_10fps_slash_120.jpg) | ![Planche QA 10 FPS du pouvoir de la Force et explosion en briques](docs/images/qa_10fps_force_throw.jpg) |
+
+---
+
+## Pour les Enfants & les Familles : Jouer en 3 étapes !
+
+### 1. Installer Godot 4 (gratuit et léger, ~150 Mo)
+Téléchargez **Godot Engine 4.4 ou 4.7+** sur [godotengine.org](https://godotengine.org/) (aucun compte requis).
+
+### 2. Télécharger BrickTales Studio
+```bash
+git clone https://github.com/xaviercallens/BrickTalesStudio.git
+cd BrickTalesStudio
 ```
 
-Ce que contient la démo :
-- **Personnages en briques articulés (vraies pièces LDraw CC BY 4.0)** (`godot_project/scripts/brick_character.gd`) : **Léo le Chevalier** (sabre LED polycarbonate bleu électrique), **Capitaine Zara** (casque + visière, cape articulée, sabre rouge profond) et **BRIK-2 le Droïde** (astromécano LDraw).
-- **Physique & Transitions fluides** : moteur **Jolt Physics** natif Godot 4.7 + solveur de **dynamique du 2e ordre (ressorts-amortisseurs)** + **Coup Laser Diagonal 120° Rentrant** (Haut-Droite → Bas-Gauche) avec traînée plasma progressive, **Grands Double-Sauts Jedi** et **Pouvoir de la Force** (saisir & jeter des caisses/briques LEGO en `RigidBody3D`).
-- **Arène Hangar Spatial sombre & lumineuse** (`duel_arena.gd`) : pont obsidienne brillant avec reflets (SSR), portail violet lumineux, néons réacteur ambre, 6 objets manipulables par la Force et tenons à collecter.
-- **Chorégraphie complète de 3:00 exactes (180 s)** en 5 actes (`story_engine/examples/duel_3min.json`) avec sous-titres FR, minuterie `00:00 / 03:00` et mode jeu interactif (`G` / manette USB).
-- **QA Vidéo & Analyse 10 FPS** (`lancer_qa_videos.cmd`) : génère automatiquement 4 courtes vidéos MP4 H.264 des mouvements clés et leurs planches chronologiques à **10 images/seconde** (`renders/qa_videos/`).
+### 3. Lancer la Démo Combat 3 Minutes & le Mode Jeu !
+- **Sous Windows :** double-cliquez sur `lancer_demo_combat_3min.cmd` (ou ouvrez `godot_project/project.godot` dans Godot puis appuyez sur **`F5`**).
+- **En ligne de commande :**
+```bash
+godot --path godot_project scenes/DuelDemo.tscn
+```
+
+### Commandes (Manette USB ou Clavier)
+
+| Action | Manette USB | Clavier / Souris |
+| :--- | :---: | :---: |
+| **Passer du Film 3 min au Mode Jeu** | Bouton **`Start`** | Touche **`G`** |
+| **Se déplacer** | Stick Gauche | **`Z Q S D`** ou Flèches |
+| **Tourner la caméra** | Stick Droit | — |
+| **Grand Saut Jedi & Double-Saut Salto** | Bouton **`A`** *(x2 en l'air !)* | **`Espace`** *(x2 en l'air !)* |
+| **Coup Laser Diagonal 120°** | Bouton **`X`** ou **`RB`** | **`F`** ou Clic Gauche |
+| **Pouvoir de la Force (Saisir → Jeter !)** | Bouton **`LB`** *(1er appui = saisir, 2e = jeter)* | **`E`** ou Clic Droit |
+| **Salto d'esquive** | Bouton **`B`** | **`Maj` (Shift)** |
+| **Changer de héros (Léo ↔ Zara)** | Bouton **`Y`** | **`Tab`** |
+| **Pause / Acte suivant / Rejouer (Film)** | — | **`Espace`** / **`N`** / **`R`** |
+
+---
+
+## Inventer ta propre histoire (sans programmer !)
+
+Chaque histoire est un simple fichier JSON facile à modifier (voir [story_engine/examples/duel_3min.json](story_engine/examples/duel_3min.json) ou [mission_sable_etoile.json](story_engine/examples/mission_sable_etoile.json)).
+Tu peux valider ton scénario avec Python :
+
+```bash
+python story_engine/director.py story_engine/examples/duel_3min.json
+```
 
 ---
 
 ## Feuille de Route (6 Étapes)
 
-Voir les détails complets dans [docs/ROADMAP.md](docs/ROADMAP.md) et [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md) :
+Voir le détail complet dans [docs/ROADMAP.md](docs/ROADMAP.md) et [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md) :
 
-1. **Étape 1 *(livrée)* :** Personnages articulés & scènes en briques + **Démo Combat 3 minutes** (2 duellistes + droïde + caisses destructibles).
-2. **Étape 2 :** Voix françaises multi-personnages & Conteur IA via [`xaviercallens/liaspeaking`](https://github.com/xaviercallens/liaspeaking) + [`SocrateAI-Scientific-Robotics`](https://github.com/xaviercallens/SocrateAI-Scientific-Robotics) (**Ollama local + Gemini + Mistral + Google TTS / Edge TTS** + filtrage enfant).
-3. **Étape 3 :** Réutilisation des addons [`ReadyPlayerTogether` (`Oasis`)](https://github.com/xaviercallens/ReadyPlayerTogether) (`phantom_camera`, `third_person_controller`) + **Fonderie `.glb` (LDraw/Blender)** + **mode jeu jouable complet à la manette USB**.
-4. **Étape 4 :** **Consignes vocales en direct** aux personnages 3D (`faster-whisper` FR + LLM → actions temps réel + réponses vocales).
-5. **Étape 5 :** **Version Réalité Virtuelle & Réalité Mixte (Meta Quest 3S)** via [`OpenGrimdark-XR`](https://github.com/xaviercallens/OpenGrimdark-XR) (`godot-xr-tools`, `godot_openxr_vendors`, `tabletop-club`).
-6. **Étape 6 :** **Studio de Court-Métrage Vocal** pour organiser et exporter un petit film complet (Godot `--write-movie`, [`SocrateAI-Flow-Studio`](https://github.com/xaviercallens/SocrateAI-Flow-Studio), bruitages `BitDrumBox`, rendu Cycles optionnel).
+- [x] **Étape 1 (`v0.1` → `v0.4`) :** 27 vraies pièces **LDraw CC BY 4.0**, personnages articulés, shader plastique ABS verni & sabres LED polycarbonate, **Jolt Physics**, transitions fluides du 2e ordre, **Coup Laser 120° rentrant**, **Grands Double-Sauts**, **Pouvoir de la Force (saisir & jeter des objets)**, démo chorégraphiée de 3:00 exactes, mode jeu manette USB et **studio QA vidéo 10 FPS**.
+- [ ] **Étape 2 :** Voix françaises multi-personnages & Conteur IA bienveillant (filtrage enfant strict + contrôle parental + Ollama local / Gemini / TTS français).
+- [ ] **Étape 3 :** Caméras cinéma avancées (`PhantomCamera`), fonderie `.glb` (LDraw / Blender) et mode co-op 2 joueurs (2 manettes USB).
+- [ ] **Étape 4 :** **Consignes vocales en direct** au micro (*« Léo, saute sur le pont et soulève la caisse ! »*) exécutées immédiatement en 3D.
+- [ ] **Étape 5 :** **Réalité Virtuelle & Réalité Mixte (Meta Quest 3S)** — poser le diorama en briques sur la table du salon ou entrer dedans à taille minifig !
+- [ ] **Étape 6 :** **Studio de Court-Métrage Vocal** — dicter les scènes et les personnages à la voix, monter son petit film et l'exporter en **MP4**.
 
 ---
 
 ## Documentation & Outils
 
 - [docs/ROADMAP.md](docs/ROADMAP.md) — Feuille de route complète des 6 étapes.
-- [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md) — Architecture détaillée et réutilisation des repos `xaviercallens/*`.
-- [docs/LOCAL_MACHINE_AUDIT.md](docs/LOCAL_MACHINE_AUDIT.md) — Audit matériel RTX 2070, Ollama, Godot 4.7.1 et repos locaux.
-- [docs/RESEARCH_AND_REPOS.md](docs/RESEARCH_AND_REPOS.md) — Meilleurs repos open-source LDraw, Blender, rigging et moteurs 3D.
-- [docs/RIGHTS_AND_LICENSES.md](docs/RIGHTS_AND_LICENSES.md) — Guide des licences et propriété intellectuelle.
-- [scripts/setup_repos.ps1](scripts/setup_repos.ps1) — Clonage des dépôts open-source LDraw (`pybricks/ldraw`, `ImportLDraw`, `ldr_tools_blender`, `EpicFigRig`).
+- [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md) — Architecture globale du studio.
+- [docs/PHYSICAL_BRICK_MODEL.md](docs/PHYSICAL_BRICK_MODEL.md) — Modèle physique réel LDraw (`1 LDU = 0,4 mm`) & conventions d'articulation.
+- [docs/PHYSICS_AND_TRANSITIONS.md](docs/PHYSICS_AND_TRANSITIONS.md) — Comparatif Jolt Physics et solveur de transitions du 2e ordre.
+- [docs/RESEARCH_AND_REPOS.md](docs/RESEARCH_AND_REPOS.md) — Meilleurs dépôts open-source LDraw, Blender, rigging et voix.
+- [docs/RIGHTS_AND_LICENSES.md](docs/RIGHTS_AND_LICENSES.md) — Guide clair sur les droits, LDraw CC BY 4.0 et la propriété intellectuelle.
+- [CONTRIBUTING.md](CONTRIBUTING.md) & [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) — Comment participer en famille ou comme développeur.
 
-## Vérification rapide
+---
 
-```powershell
-python story_engine/director.py story_engine/examples/duel_3min.json
-& "d:\xdev\GODOT\Godot_v4.7.1-stable_win64_console.exe" --headless --path "d:\xdev\BrickTalesStudio\godot_project" --quit-after 3
-```
+## Sécurité Enfants, Crédits & Licences
+
+- **Code source & scènes originales :** Licence **MIT** ([LICENSE](LICENSE)).
+- **Géométries de briques 3D (`godot_project/artifacts/meshes/`) :** Compilées depuis la bibliothèque officielle **LDraw Parts Library** ([ldraw.org](https://www.ldraw.org/)) sous licence **CC BY 4.0** — voir [CREDITS_LDRAW.md](godot_project/artifacts/meshes/CREDITS_LDRAW.md).
+- **Respect des marques :** Projet indépendant open-source, non affilié, sponsorisé ni approuvé par The LEGO Group ni par Disney / Lucasfilm. Aucun contenu protégé par copyright tiers ni aucune clé secrète ne sont inclus dans ce dépôt.
