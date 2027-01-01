@@ -1,0 +1,283 @@
+{
+  "title": "Duel sur le Pont de Sable-Étoile (Démo 3 min)",
+  "language": "fr-FR",
+  "planet_mood": "desert_sunset",
+  "characters": [
+    {
+      "id": "leo",
+      "name": "Léo le Chevalier",
+      "archetype": "knight",
+      "primary_color": "#2A6FDB",
+      "accent_color": "#F2C94C",
+      "saber_color": "#33E6FF",
+      "voice_id": "fr-FR-EloiseNeural"
+    },
+    {
+      "id": "zara",
+      "name": "Capitaine Zara",
+      "archetype": "captain",
+      "primary_color": "#D93829",
+      "accent_color": "#232730",
+      "saber_color": "#FF3B5C",
+      "voice_id": "fr-FR-DeniseNeural"
+    },
+    {
+      "id": "brik2",
+      "name": "BRIK-2 le Droïde",
+      "archetype": "droid",
+      "primary_color": "#F4F6FA",
+      "accent_color": "#1E56C5",
+      "saber_color": "#000000",
+      "voice_id": "droid_fr"
+    }
+  ],
+  "shots": [
+    {
+      "id": 1, "act": 1, "act_title": "Acte I — L'Arrivée sur le Pont de Sable-Étoile",
+      "speaker": "brik2",
+      "dialogue": "Bip-boup ! Bienvenue dans l'arène du Pont de Sable-Étoile ! Nos deux champions en briques sont prêts !",
+      "duration_sec": 6.0, "camera": "wide_arena",
+      "leo_pos": [-4.2, 0.25, 0.0], "leo_action": "idle", "leo_saber": false,
+      "zara_pos": [4.2, 0.25, 0.0], "zara_action": "idle", "zara_saber": false,
+      "brik2_action": "droid_spin", "fx": "none"
+    },
+    {
+      "id": 2, "act": 1, "act_title": "Acte I — L'Arrivée sur le Pont de Sable-Étoile",
+      "speaker": "leo",
+      "dialogue": "Capitaine Zara ! Le cristal d'énergie brille au centre du pont. Prête pour un grand entraînement au sabre ?",
+      "duration_sec": 6.0, "camera": "over_shoulder_leo",
+      "leo_pos": [-3.4, 0.25, 0.0], "leo_action": "talk_bounce", "leo_saber": false,
+      "zara_pos": [3.6, 0.25, 0.0], "zara_action": "idle", "zara_saber": false,
+      "brik2_action": "idle", "fx": "none"
+    },
+    {
+      "id": 3, "act": 1, "act_title": "Acte I — L'Arrivée sur le Pont de Sable-Étoile",
+      "speaker": "zara",
+      "dialogue": "Toujours prête, Chevalier Léo ! Voyons si tes briques tiennent bon face à mon sabre cramoisi !",
+      "duration_sec": 6.5, "camera": "over_shoulder_zara",
+      "leo_pos": [-3.2, 0.25, 0.0], "leo_action": "idle", "leo_saber": false,
+      "zara_pos": [3.0, 0.25, 0.0], "zara_action": "talk_bounce", "zara_saber": false,
+      "brik2_action": "idle", "fx": "none"
+    },
+    {
+      "id": 4, "act": 1, "act_title": "Acte I — L'Arrivée sur le Pont de Sable-Étoile",
+      "speaker": "brik2",
+      "dialogue": "Règle du tournoi galactique : belles figures, zéro casse définitive, et que les meilleurs réflexes gagnent !",
+      "duration_sec": 6.5, "camera": "wide_arena",
+      "leo_pos": [-2.8, 0.25, 0.0], "leo_action": "walk", "leo_saber": false,
+      "zara_pos": [2.8, 0.25, 0.0], "zara_action": "walk", "zara_saber": false,
+      "brik2_action": "talk_bounce", "fx": "none"
+    },
+    {
+      "id": 5, "act": 1, "act_title": "Acte I — L'Arrivée sur le Pont de Sable-Étoile",
+      "speaker": "leo",
+      "dialogue": "Allumage des sabres plasma… EN GARDE !",
+      "duration_sec": 7.0, "camera": "hero_low_angle",
+      "leo_pos": [-2.4, 0.25, 0.0], "leo_action": "guard", "leo_saber": true,
+      "zara_pos": [2.4, 0.25, 0.0], "zara_action": "guard", "zara_saber": true,
+      "brik2_action": "droid_spin", "fx": "saber_ignite"
+    },
+
+    {
+      "id": 6, "act": 2, "act_title": "Acte II — Premiers Échanges & Esquives",
+      "speaker": "zara",
+      "dialogue": "C'est parti ! Attention à la vitesse de mes esquives sur le pont !",
+      "duration_sec": 6.0, "camera": "bridge_tracking",
+      "leo_pos": [-1.4, 0.25, 0.0], "leo_action": "run", "leo_saber": true,
+      "zara_pos": [1.4, 0.25, 0.0], "zara_action": "run", "zara_saber": true,
+      "brik2_action": "idle", "fx": "none"
+    },
+    {
+      "id": 7, "act": 2, "act_title": "Acte II — Premiers Échanges & Esquives",
+      "speaker": "leo",
+      "dialogue": "Hyaah ! Première attaque éclair !",
+      "duration_sec": 6.5, "camera": "clash_closeup",
+      "leo_pos": [-0.85, 0.25, 0.0], "leo_action": "slash_right", "leo_saber": true,
+      "zara_pos": [0.85, 0.25, 0.0], "zara_action": "block", "zara_saber": true,
+      "brik2_action": "talk_bounce", "fx": "clash_sparks"
+    },
+    {
+      "id": 8, "act": 2, "act_title": "Acte II — Premiers Échanges & Esquives",
+      "speaker": "zara",
+      "dialogue": "Bien paré ! À mon tour de riposter !",
+      "duration_sec": 6.5, "camera": "over_shoulder_zara",
+      "leo_pos": [-0.95, 0.25, -0.25], "leo_action": "block", "leo_saber": true,
+      "zara_pos": [0.75, 0.25, -0.25], "zara_action": "slash_left", "zara_saber": true,
+      "brik2_action": "idle", "fx": "clash_sparks"
+    },
+    {
+      "id": 9, "act": 2, "act_title": "Acte II — Premiers Échanges & Esquives",
+      "speaker": "leo",
+      "dialogue": "Oups, celle-là est passée tout près de mon casque ! Esquive arrière !",
+      "duration_sec": 6.5, "camera": "wide_arena",
+      "leo_pos": [-3.0, 0.25, 0.45], "leo_action": "dodge_back", "leo_saber": true,
+      "zara_pos": [-0.6, 0.25, 0.2], "zara_action": "run", "zara_saber": true,
+      "brik2_action": "droid_spin", "fx": "none"
+    },
+    {
+      "id": 10, "act": 2, "act_title": "Acte II — Premiers Échanges & Esquives",
+      "speaker": "zara",
+      "dialogue": "Frappe météore par le haut !",
+      "duration_sec": 6.5, "camera": "hero_low_angle",
+      "leo_pos": [-2.3, 0.25, 0.35], "leo_action": "block", "leo_saber": true,
+      "zara_pos": [-0.8, 0.25, 0.35], "zara_action": "overhead_strike", "zara_saber": true,
+      "brik2_action": "idle", "fx": "clash_sparks"
+    },
+    {
+      "id": 11, "act": 2, "act_title": "Acte II — Premiers Échanges & Esquives",
+      "speaker": "brik2",
+      "dialogue": "Bip-wouah ! Quelle pluie d'étincelles ! Les deux champions sont à égalité parfaite !",
+      "duration_sec": 6.0, "camera": "wide_arena",
+      "leo_pos": [-1.8, 0.25, 0.1], "leo_action": "guard", "leo_saber": true,
+      "zara_pos": [1.6, 0.25, 0.1], "zara_action": "guard", "zara_saber": true,
+      "brik2_action": "cheer", "fx": "none"
+    },
+
+    {
+      "id": 12, "act": 3, "act_title": "Acte III — Le Choc sur le Pont Central",
+      "speaker": "leo",
+      "dialogue": "Nos sabres sont verrouillés ! Je sens toute l'énergie du cristal vibrer sous nos pieds !",
+      "duration_sec": 7.0, "camera": "clash_closeup",
+      "leo_pos": [-0.65, 0.25, 0.0], "leo_action": "clash_lock", "leo_saber": true,
+      "zara_pos": [0.65, 0.25, 0.0], "zara_action": "clash_lock", "zara_saber": true,
+      "brik2_action": "talk_bounce", "fx": "clash_continuous"
+    },
+    {
+      "id": 13, "act": 3, "act_title": "Acte III — Le Choc sur le Pont Central",
+      "speaker": "leo",
+      "dialogue": "Poussée galactique ! Attention à la caisse de briques rouge !",
+      "duration_sec": 6.5, "camera": "bridge_tracking",
+      "leo_pos": [-2.7, 0.25, 1.1], "leo_action": "slash_right", "leo_saber": true,
+      "zara_pos": [0.5, 0.25, 0.6], "zara_action": "knockback", "zara_saber": true,
+      "brik2_action": "droid_spin", "fx": "crate_smash_0"
+    },
+    {
+      "id": 14, "act": 3, "act_title": "Acte III — Le Choc sur le Pont Central",
+      "speaker": "zara",
+      "dialogue": "Haha ! Des pièces partout ! Salto par-dessus les briques !",
+      "duration_sec": 6.5, "camera": "wide_arena",
+      "leo_pos": [-1.8, 0.25, 0.8], "leo_action": "guard", "leo_saber": true,
+      "zara_pos": [1.9, 0.25, 0.6], "zara_action": "jump_flip", "zara_saber": true,
+      "brik2_action": "cheer", "fx": "none"
+    },
+    {
+      "id": 15, "act": 3, "act_title": "Acte III — Le Choc sur le Pont Central",
+      "speaker": "zara",
+      "dialogue": "Enchaînement turbo à droite puis à gauche !",
+      "duration_sec": 7.5, "camera": "dramatic_orbit",
+      "leo_pos": [0.4, 0.25, 0.3], "leo_action": "slash_right", "leo_saber": true,
+      "zara_pos": [1.85, 0.25, 0.3], "zara_action": "slash_left", "zara_saber": true,
+      "brik2_action": "talk_bounce", "fx": "clash_sparks"
+    },
+    {
+      "id": 16, "act": 3, "act_title": "Acte III — Le Choc sur le Pont Central",
+      "speaker": "zara",
+      "dialogue": "Et boum ! La caisse dorée explose en mille tenons brillants !",
+      "duration_sec": 7.0, "camera": "over_shoulder_zara",
+      "leo_pos": [1.0, 0.25, 0.5], "leo_action": "dodge_back", "leo_saber": true,
+      "zara_pos": [2.8, 0.25, 1.1], "zara_action": "overhead_strike", "zara_saber": true,
+      "brik2_action": "droid_spin", "fx": "crate_smash_1"
+    },
+    {
+      "id": 17, "act": 3, "act_title": "Acte III — Le Choc sur le Pont Central",
+      "speaker": "brik2",
+      "dialogue": "Alerte super-choc ! Deuxième duel de force au centre du pont !",
+      "duration_sec": 7.5, "camera": "clash_closeup",
+      "leo_pos": [-0.6, 0.25, -0.2], "leo_action": "clash_lock", "leo_saber": true,
+      "zara_pos": [0.6, 0.25, -0.2], "zara_action": "clash_lock", "zara_saber": true,
+      "brik2_action": "cheer", "fx": "clash_continuous"
+    },
+
+    {
+      "id": 18, "act": 4, "act_title": "Acte IV — Sauts Acrobatiques & Coup Spécial",
+      "speaker": "leo",
+      "dialogue": "Je prends de la hauteur sur la plateforme Ouest ! Regarde ce bond !",
+      "duration_sec": 6.5, "camera": "wide_arena",
+      "leo_pos": [-6.8, 0.90, 0.0], "leo_action": "jump_flip", "leo_saber": true,
+      "zara_pos": [-2.2, 0.25, 0.0], "zara_action": "guard", "zara_saber": true,
+      "brik2_action": "talk_bounce", "fx": "none"
+    },
+    {
+      "id": 19, "act": 4, "act_title": "Acte IV — Sauts Acrobatiques & Coup Spécial",
+      "speaker": "zara",
+      "dialogue": "Tu ne m'échapperas pas si facilement ! J'arrive sur les marches !",
+      "duration_sec": 6.5, "camera": "bridge_tracking",
+      "leo_pos": [-6.5, 0.90, 0.0], "leo_action": "guard", "leo_saber": true,
+      "zara_pos": [-5.1, 0.65, 0.0], "zara_action": "run", "zara_saber": true,
+      "brik2_action": "idle", "fx": "none"
+    },
+    {
+      "id": 20, "act": 4, "act_title": "Acte IV — Sauts Acrobatiques & Coup Spécial",
+      "speaker": "leo",
+      "dialogue": "Coup spécial du Chevalier : TOURBILLON CYAN !",
+      "duration_sec": 7.0, "camera": "hero_low_angle",
+      "leo_pos": [-2.0, 0.25, 0.2], "leo_action": "spin_attack", "leo_saber": true,
+      "zara_pos": [-0.5, 0.25, 0.2], "zara_action": "block", "zara_saber": true,
+      "brik2_action": "droid_spin", "fx": "clash_sparks"
+    },
+    {
+      "id": 21, "act": 4, "act_title": "Acte IV — Sauts Acrobatiques & Coup Spécial",
+      "speaker": "brik2",
+      "dialogue": "Wouah-bip ! Même la caisse verte du milieu vole en briques multicolores !",
+      "duration_sec": 6.5, "camera": "wide_arena",
+      "leo_pos": [-0.4, 0.25, 1.2], "leo_action": "slash_right", "leo_saber": true,
+      "zara_pos": [1.8, 0.25, 0.4], "zara_action": "guard", "zara_saber": true,
+      "brik2_action": "cheer", "fx": "crate_smash_2"
+    },
+    {
+      "id": 22, "act": 4, "act_title": "Acte IV — Sauts Acrobatiques & Coup Spécial",
+      "speaker": "zara",
+      "dialogue": "À mon tour de sortir mon coup secret : TORNADE CRAMOISIE !",
+      "duration_sec": 6.5, "camera": "over_shoulder_zara",
+      "leo_pos": [-1.5, 0.25, -0.3], "leo_action": "dodge_back", "leo_saber": true,
+      "zara_pos": [0.2, 0.25, -0.3], "zara_action": "spin_attack", "zara_saber": true,
+      "brik2_action": "talk_bounce", "fx": "clash_sparks"
+    },
+    {
+      "id": 23, "act": 4, "act_title": "Acte IV — Sauts Acrobatiques & Coup Spécial",
+      "speaker": "leo",
+      "dialogue": "Dernier croisement devant le cristal ! Quel duel incroyable, Zara !",
+      "duration_sec": 7.0, "camera": "dramatic_orbit",
+      "leo_pos": [-0.62, 0.25, -0.8], "leo_action": "clash_lock", "leo_saber": true,
+      "zara_pos": [0.62, 0.25, -0.8], "zara_action": "clash_lock", "zara_saber": true,
+      "brik2_action": "droid_spin", "fx": "clash_continuous"
+    },
+
+    {
+      "id": 24, "act": 5, "act_title": "Acte V — Réconciliation & Équipe Galactique",
+      "speaker": "zara",
+      "dialogue": "Bravo Léo ! Match nul légendaire ! On éteint les sabres plasma.",
+      "duration_sec": 6.5, "camera": "wide_arena",
+      "leo_pos": [-1.6, 0.25, 0.0], "leo_action": "idle", "leo_saber": false,
+      "zara_pos": [1.6, 0.25, 0.0], "zara_action": "idle", "zara_saber": false,
+      "brik2_action": "talk_bounce", "fx": "none"
+    },
+    {
+      "id": 25, "act": 5, "act_title": "Acte V — Réconciliation & Équipe Galactique",
+      "speaker": "leo",
+      "dialogue": "Merci Capitaine ! En unissant nos forces, personne ne pourra arrêter notre équipe en briques !",
+      "duration_sec": 7.0, "camera": "over_shoulder_leo",
+      "leo_pos": [-1.2, 0.25, 0.0], "leo_action": "bow", "leo_saber": false,
+      "zara_pos": [1.2, 0.25, 0.0], "zara_action": "bow", "zara_saber": false,
+      "brik2_action": "cheer", "fx": "none"
+    },
+    {
+      "id": 26, "act": 5, "act_title": "Acte V — Réconciliation & Équipe Galactique",
+      "speaker": "brik2",
+      "dialogue": "Youpi-bip ! Victoire pour toute l'équipe ! Vous gagnez tous les deux mille tenons d'or !",
+      "duration_sec": 7.0, "camera": "hero_low_angle",
+      "leo_pos": [-1.5, 0.25, 0.2], "leo_action": "cheer", "leo_saber": false,
+      "zara_pos": [1.5, 0.25, 0.2], "zara_action": "cheer", "zara_saber": false,
+      "brik2_action": "droid_spin", "fx": "clash_sparks"
+    },
+    {
+      "id": 27, "act": 5, "act_title": "Acte V — Réconciliation & Équipe Galactique",
+      "speaker": "leo",
+      "dialogue": "Et maintenant… à toi de jouer ! Clique sur « Prendre le contrôle » ou branche ta manette USB !",
+      "duration_sec": 7.5, "camera": "dramatic_orbit",
+      "leo_pos": [-1.3, 0.25, 0.3], "leo_action": "cheer", "leo_saber": true,
+      "zara_pos": [1.3, 0.25, 0.3], "zara_action": "cheer", "zara_saber": true,
+      "brik2_action": "cheer", "fx": "hyper_flash"
+    }
+  ]
+}

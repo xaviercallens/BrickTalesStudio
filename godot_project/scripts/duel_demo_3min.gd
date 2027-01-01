@@ -1,0 +1,576 @@
+extends Node3D
+
+const BrickCharScript := preload("res://scripts/brick_character.gd")
+const DuelArenaScript := preload("res://scripts/duel_arena.gd")
+
+@onready var arena: DuelArenaScript = $Arena
+@onready var camera: Camera3D = $MainCamera
+@onready var world_env: WorldEnvironment = $WorldEnvironment
+
+var story_data: Dictionary = {}
+var chars: Dictionary = {}
+var shots: Array = []
+
+var current_shot_idx: int = 0
+var shot_elapsed: float = 0.0
+var total_elapsed: float = 0.0
+var total_duration: float = 180.0
+var anim_clock: float = 0.0
+
+var is_playing: bool = true
+var playable_mode: bool = false
+var controlled_id: String = "leo"
+var player_yaw: float = 0.0
+var cam_orbit_yaw: float = 0.0
+var player_attack_timer: float = 0.0
+var player_flip_timer: float = 0.0
+var player_vel_y: float = 0.0
+
+var cam_shake: float = 0.0
+var continuous_spark_cooldown: float = 0.0
+var shot_fx_fired: bool = false
+
+# UI nodes
+var title_label: Label
+var act_label: Label
+var timer_label: Label
+var progress_bar: ProgressBar
+var speaker_label: Label
+var dialogue_label: Label
+var mode_btn: Button
+var play_btn: Button
+var controls_hint: Label
+
+
+func _ready() -> void:
+	_setup_environment()
+	arena.build_arena()
+	story_data = _load_duel_story()
+	shots = story_data.get("shots", [])
+	total_duration = 0.0
+	for s in shots:
+		total_duration += float(s.get("duration_sec", 5.0))
+	_spawn_cast()
+	_build_hud()
+	_restart_demo()
+
+
+func _setup_environment() -> void:
+	var env := Environment.new()
+	var sky := Sky.new()
+	var sky_mat := ProceduralSkyMaterial.new()
+	sky_mat.sky_top_color = Color("#122142")
+	sky_mat.sky_horizon_color = Color("#F29559")
+	sky_mat.ground_bottom_color = Color("#342118")
+	sky_mat.ground_horizon_color = Color("#C47D4E")
+	sky_mat.sun_angle_max = 28.0
+	sky.sky_material = sky_mat
+
+	env.background_mode = Environment.BG_SKY
+	env.sky = sky
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	env.ambient_light_energy = 0.58
+	env.tonemap_mode = Environment.TONE_MAPPER_ACES
+	env.tonemap_exposure = 1.06
+	env.ssao_enabled = true
+	env.ssao_intensity = 1.65
+	env.glow_enabled = true
+	env.glow_intensity = 0.85
+	env.glow_bloom = 0.28
+	world_env.environment = env
+
+
+func _load_duel_story() -> Dictionary:
+	var project_dir := ProjectSettings.globalize_path("res://")
+	var candidate := project_dir.path_join("../story_engine/examples/duel_3min.json")
+	if FileAccess.file_exists(candidate):
+		var raw := FileAccess.get_file_as_string(candidate)
+		var parsed: Variant = JSON.parse_string(raw)
+		if typeof(parsed) == TYPE_DICTIONARY:
+			return parsed
+	return {
+		"title": "Duel sur le Pont de Sable-Étoile (Secours)",
+		"characters": [
+			{"id": "leo", "name": "Léo le Chevalier", "archetype": "knight", "primary_color": "#2A6FDB", "accent_color": "#F2C94C", "saber_color": "#33E6FF"},
+			{"id": "zara", "name": "Capitaine Zara", "archetype": "captain", "primary_color": "#D93829", "accent_color": "#232730", "saber_color": "#FF3B5C"},
+			{"id": "brik2", "name": "BRIK-2 le Droïde", "archetype": "droid", "primary_color": "#F4F6FA", "accent_color": "#1E56C5", "saber_color": "#000000"}
+		],
+		"shots": [
+			{"id": 1, "act": 1, "act_title": "Acte I", "speaker": "leo", "dialogue": "En garde !", "duration_sec": 6.0, "camera": "wide_arena", "leo_pos": [-2.0, 0.25, 0.0], "leo_action": "guard", "leo_saber": true, "zara_pos": [2.0, 0.25, 0.0], "zara_action": "guard", "zara_saber": true, "brik2_action": "droid_spin", "fx": "saber_ignite"}
+		]
+	}
+
+
+func _spawn_cast() -> void:
+	for cdata in story_data.get("characters", []):
+		var c: BrickCharScript = BrickCharScript.new()
+		add_child(c)
+		c.setup(cdata)
+		var cid: String = str(cdata.get("id", "hero"))
+		chars[cid] = c
+
+	if chars.has("brik2"):
+		chars["brik2"].position = Vector3(0.0, 0.70, -4.5)
+		chars["brik2"].look_at_from_position(Vector3(0.0, 0.70, -4.5), Vector3(0.0, 0.70, 2.0), Vector3.UP)
+
+
+func _build_hud() -> void:
+	var canvas := CanvasLayer.new()
+	add_child(canvas)
+
+	# Bandeau supérieur gauche : Titre + Acte + Minuterie 00:00 / 03:00
+	var top_left := PanelContainer.new()
+	top_left.position = Vector2(18, 14)
+	canvas.add_child(top_left)
+
+	var tl_margin := MarginContainer.new()
+	tl_margin.add_theme_constant_override("margin_left", 14)
+	tl_margin.add_theme_constant_override("margin_right", 14)
+	tl_margin.add_theme_constant_override("margin_top", 8)
+	tl_margin.add_theme_constant_override("margin_bottom", 8)
+	top_left.add_child(tl_margin)
+
+	var tl_box := VBoxContainer.new()
+	tl_box.add_theme_constant_override("separation", 4)
+	tl_margin.add_child(tl_box)
+
+	title_label = Label.new()
+	title_label.text = str(story_data.get("title", "BrickTales Studio"))
+	title_label.add_theme_font_size_override("font_size", 20)
+	tl_box.add_child(title_label)
+
+	act_label = Label.new()
+	act_label.modulate = Color("#66E3FF")
+	act_label.add_theme_font_size_override("font_size", 15)
+	tl_box.add_child(act_label)
+
+	var time_row := HBoxContainer.new()
+	time_row.add_theme_constant_override("separation", 10)
+	tl_box.add_child(time_row)
+
+	timer_label = Label.new()
+	timer_label.text = "00:00 / 03:00"
+	timer_label.add_theme_font_size_override("font_size", 15)
+	time_row.add_child(timer_label)
+
+	progress_bar = ProgressBar.new()
+	progress_bar.custom_minimum_size = Vector2(220, 16)
+	progress_bar.max_value = maxf(1.0, total_duration)
+	progress_bar.show_percentage = false
+	time_row.add_child(progress_bar)
+
+	# Barre d'actions en haut à droite
+	var top_right := HBoxContainer.new()
+	top_right.anchor_left = 1.0
+	top_right.anchor_right = 1.0
+	top_right.offset_left = -540
+	top_right.offset_right = -18
+	top_right.offset_top = 16
+	top_right.offset_bottom = 56
+	top_right.alignment = BoxContainer.ALIGNMENT_END
+	top_right.add_theme_constant_override("separation", 8)
+	canvas.add_child(top_right)
+
+	play_btn = Button.new()
+	play_btn.text = "Pause (Espace)"
+	play_btn.pressed.connect(_toggle_pause)
+	top_right.add_child(play_btn)
+
+	var next_btn := Button.new()
+	next_btn.text = "Acte suivant (N)"
+	next_btn.pressed.connect(_jump_next_act)
+	top_right.add_child(next_btn)
+
+	var replay_btn := Button.new()
+	replay_btn.text = "Rejouer (R)"
+	replay_btn.pressed.connect(_restart_demo)
+	top_right.add_child(replay_btn)
+
+	mode_btn = Button.new()
+	mode_btn.text = "Prendre le contrôle (G)"
+	mode_btn.pressed.connect(_toggle_playable_mode)
+	top_right.add_child(mode_btn)
+
+	# Bandeau sous-titres cinéma en bas
+	var bottom_panel := PanelContainer.new()
+	bottom_panel.anchor_left = 0.08
+	bottom_panel.anchor_right = 0.92
+	bottom_panel.anchor_top = 0.78
+	bottom_panel.anchor_bottom = 0.97
+	canvas.add_child(bottom_panel)
+
+	var bm := MarginContainer.new()
+	bm.add_theme_constant_override("margin_left", 20)
+	bm.add_theme_constant_override("margin_right", 20)
+	bm.add_theme_constant_override("margin_top", 10)
+	bm.add_theme_constant_override("margin_bottom", 10)
+	bottom_panel.add_child(bm)
+
+	var b_box := VBoxContainer.new()
+	b_box.add_theme_constant_override("separation", 6)
+	bm.add_child(b_box)
+
+	speaker_label = Label.new()
+	speaker_label.add_theme_font_size_override("font_size", 18)
+	speaker_label.modulate = Color("#FFD166")
+	b_box.add_child(speaker_label)
+
+	dialogue_label = Label.new()
+	dialogue_label.add_theme_font_size_override("font_size", 22)
+	dialogue_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	b_box.add_child(dialogue_label)
+
+	controls_hint = Label.new()
+	controls_hint.add_theme_font_size_override("font_size", 13)
+	controls_hint.modulate = Color("#B8C5D6")
+	controls_hint.text = "Démo 3 min active — Appuie sur G (ou le bouton) à tout moment pour piloter le héros à la manette USB ou au clavier !"
+	b_box.add_child(controls_hint)
+
+
+func _restart_demo() -> void:
+	playable_mode = false
+	is_playing = true
+	current_shot_idx = 0
+	shot_elapsed = 0.0
+	total_elapsed = 0.0
+	shot_fx_fired = false
+	arena.reset_crates()
+	play_btn.text = "Pause (Espace)"
+	mode_btn.text = "Prendre le contrôle (G)"
+	controls_hint.text = "Démo 3 min active — Appuie sur G à tout moment pour piloter le héros à la manette USB ou au clavier !"
+
+	if not shots.is_empty():
+		var s0: Dictionary = shots[0]
+		if chars.has("leo"):
+			chars["leo"].position = _vec3_from_arr(s0.get("leo_pos", [-4.2, 0.25, 0.0]))
+		if chars.has("zara"):
+			chars["zara"].position = _vec3_from_arr(s0.get("zara_pos", [4.2, 0.25, 0.0]))
+		_apply_shot_ui(s0)
+
+
+func _toggle_pause() -> void:
+	if playable_mode:
+		return
+	is_playing = not is_playing
+	play_btn.text = "Pause (Espace)" if is_playing else "Lecture (Espace)"
+
+
+func _jump_next_act() -> void:
+	if shots.is_empty():
+		return
+	playable_mode = false
+	mode_btn.text = "Prendre le contrôle (G)"
+	var cur_act: int = int(shots[current_shot_idx].get("act", 1))
+	var next_idx: int = 0
+	var acc_time: float = 0.0
+	for i in range(shots.size()):
+		if int(shots[i].get("act", 1)) > cur_act:
+			next_idx = i
+			break
+		acc_time += float(shots[i].get("duration_sec", 5.0))
+	if next_idx == 0:
+		_restart_demo()
+		return
+	current_shot_idx = next_idx
+	shot_elapsed = 0.0
+	total_elapsed = acc_time
+	shot_fx_fired = false
+	_apply_shot_ui(shots[current_shot_idx])
+
+
+func _toggle_playable_mode() -> void:
+	playable_mode = not playable_mode
+	if playable_mode:
+		mode_btn.text = "Retour au Film (G)"
+		speaker_label.text = "MODE JEU — Contrôle de %s" % _char_display_name(controlled_id)
+		dialogue_label.text = "Stick Gauche / ZQSD : Bouger | A / Espace : Sauter | X / F : Coup de sabre | B / Maj : Salto | Y / Tab : Changer de héros"
+		controls_hint.text = "Manette USB détectée automatiquement (ou clavier) ! Frappe les caisses en briques pour les faire éclater !"
+		if chars.has("leo"):
+			chars["leo"].set_saber_ignited(true)
+		if chars.has("zara"):
+			chars["zara"].set_saber_ignited(true)
+	else:
+		mode_btn.text = "Prendre le contrôle (G)"
+		controls_hint.text = "Retour à la démo chorégraphiée de 3 minutes."
+		if not shots.is_empty():
+			_apply_shot_ui(shots[current_shot_idx])
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo:
+		match event.keycode:
+			KEY_SPACE:
+				if not playable_mode:
+					_toggle_pause()
+			KEY_N:
+				_jump_next_act()
+			KEY_R:
+				_restart_demo()
+			KEY_G:
+				_toggle_playable_mode()
+			KEY_TAB:
+				if playable_mode:
+					_switch_controlled_hero()
+	elif event is InputEventJoypadButton and event.pressed:
+		if playable_mode and event.button_index == JOY_BUTTON_Y:
+			_switch_controlled_hero()
+		elif event.button_index == JOY_BUTTON_START:
+			_toggle_playable_mode()
+
+
+func _switch_controlled_hero() -> void:
+	controlled_id = "zara" if controlled_id == "leo" else "leo"
+	speaker_label.text = "MODE JEU — Contrôle de %s" % _char_display_name(controlled_id)
+
+
+func _char_display_name(cid: String) -> String:
+	for c in story_data.get("characters", []):
+		if str(c.get("id", "")) == cid:
+			return str(c.get("name", cid))
+	return cid
+
+
+func _vec3_from_arr(arr: Variant) -> Vector3:
+	if typeof(arr) == TYPE_ARRAY and arr.size() >= 3:
+		return Vector3(float(arr[0]), float(arr[1]), float(arr[2]))
+	return Vector3(0.0, 0.25, 0.0)
+
+
+func _format_mmss(sec: float) -> String:
+	var s := maxi(0, int(sec))
+	return "%02d:%02d" % [s / 60, s % 60]
+
+
+func _apply_shot_ui(shot: Dictionary) -> void:
+	act_label.text = str(shot.get("act_title", "Acte"))
+	var spk := str(shot.get("speaker", "leo"))
+	speaker_label.text = "%s  (Plan %d/%d)" % [_char_display_name(spk), current_shot_idx + 1, shots.size()]
+	dialogue_label.text = "« %s »" % str(shot.get("dialogue", ""))
+
+
+func _process(delta: float) -> void:
+	anim_clock += delta
+	arena.step_fx(delta)
+
+	if cam_shake > 0.001:
+		cam_shake = lerpf(cam_shake, 0.0, clampf(delta * 8.0, 0.0, 1.0))
+
+	if playable_mode:
+		_process_playable_mode(delta)
+	else:
+		_process_cinematic_duel(delta)
+
+	for cid in chars.keys():
+		chars[cid].update_animation(delta)
+
+
+func _process_cinematic_duel(delta: float) -> void:
+	if shots.is_empty():
+		return
+	var shot: Dictionary = shots[current_shot_idx]
+
+	if is_playing:
+		shot_elapsed += delta
+		total_elapsed = minf(total_duration, total_elapsed + delta)
+		var dur := maxf(1.0, float(shot.get("duration_sec", 5.0)))
+		if shot_elapsed >= dur:
+			shot_elapsed = 0.0
+			shot_fx_fired = false
+			current_shot_idx += 1
+			if current_shot_idx >= shots.size():
+				_restart_demo()
+				return
+			shot = shots[current_shot_idx]
+			_apply_shot_ui(shot)
+
+	timer_label.text = "%s / %s" % [_format_mmss(total_elapsed), _format_mmss(total_duration)]
+	progress_bar.value = total_elapsed
+
+	# Déplacement fluide & actions des 2 duellistes + BRIK-2
+	var leo: BrickCharScript = chars.get("leo")
+	var zara: BrickCharScript = chars.get("zara")
+	var brik2: BrickCharScript = chars.get("brik2")
+
+	if leo:
+		var target_leo := _vec3_from_arr(shot.get("leo_pos", [-2.0, 0.25, 0.0]))
+		leo.position = leo.position.lerp(target_leo, clampf(delta * 2.8, 0.0, 1.0))
+		leo.set_saber_ignited(bool(shot.get("leo_saber", true)))
+		leo.set_action(str(shot.get("leo_action", "guard")))
+	if zara:
+		var target_zara := _vec3_from_arr(shot.get("zara_pos", [2.0, 0.25, 0.0]))
+		zara.position = zara.position.lerp(target_zara, clampf(delta * 2.8, 0.0, 1.0))
+		zara.set_saber_ignited(bool(shot.get("zara_saber", true)))
+		zara.set_action(str(shot.get("zara_action", "guard")))
+	if leo and zara:
+		var leo_look := Vector3(zara.position.x, leo.position.y, zara.position.z)
+		var zara_look := Vector3(leo.position.x, zara.position.y, leo.position.z)
+		if leo.position.distance_to(leo_look) > 0.15:
+			leo.look_at(leo_look, Vector3.UP)
+		if zara.position.distance_to(zara_look) > 0.15:
+			zara.look_at(zara_look, Vector3.UP)
+	if brik2:
+		brik2.set_action(str(shot.get("brik2_action", "idle")))
+
+	# Effets spéciaux de combat (étincelles, bris de caisses, flash)
+	var fx := str(shot.get("fx", "none"))
+	var clash_mid := Vector3(0.0, 1.35, 0.0)
+	if leo and zara:
+		clash_mid = (leo.get_blade_tip_global_position() + zara.get_blade_tip_global_position()) * 0.5
+
+	if not shot_fx_fired and shot_elapsed > 0.55:
+		shot_fx_fired = true
+		match fx:
+			"clash_sparks", "saber_ignite", "hyper_flash":
+				arena.spawn_clash_sparks(clash_mid, 18)
+				cam_shake = 0.22
+			"crate_smash_0":
+				arena.smash_crate(0)
+				cam_shake = 0.28
+			"crate_smash_1":
+				arena.smash_crate(1)
+				cam_shake = 0.28
+			"crate_smash_2":
+				arena.smash_crate(2)
+				cam_shake = 0.30
+
+	if fx == "clash_continuous":
+		continuous_spark_cooldown -= delta
+		if continuous_spark_cooldown <= 0.0:
+			continuous_spark_cooldown = 0.16
+			arena.spawn_clash_sparks(clash_mid, 8)
+			cam_shake = 0.14
+
+	_update_cinematic_camera(shot, leo, zara, delta)
+
+
+func _update_cinematic_camera(shot: Dictionary, leo: BrickCharScript, zara: BrickCharScript, delta: float) -> void:
+	var cam_mode := str(shot.get("camera", "wide_arena"))
+	var mid := Vector3(0.0, 1.2, 0.0)
+	if leo and zara:
+		mid = (leo.position + zara.position) * 0.5 + Vector3(0.0, 1.15, 0.0)
+
+	var desired_pos := Vector3(0.0, 4.4, 9.6)
+	var look_target := mid
+
+	match cam_mode:
+		"over_shoulder_leo":
+			if leo and zara:
+				desired_pos = leo.position + Vector3(-2.6, 2.1, 3.2)
+				look_target = zara.position + Vector3(0.0, 1.1, 0.0)
+		"over_shoulder_zara":
+			if leo and zara:
+				desired_pos = zara.position + Vector3(2.6, 2.1, 3.2)
+				look_target = leo.position + Vector3(0.0, 1.1, 0.0)
+		"clash_closeup":
+			desired_pos = mid + Vector3(sin(anim_clock * 0.9) * 1.4, 0.95, 3.35)
+			look_target = mid
+		"hero_low_angle":
+			desired_pos = mid + Vector3(-2.4, 0.65, 4.4)
+			look_target = mid + Vector3(0.0, 0.35, 0.0)
+		"bridge_tracking":
+			desired_pos = mid + Vector3(0.0, 2.8, 6.2)
+			look_target = mid
+		"dramatic_orbit":
+			var ang := anim_clock * 0.65
+			desired_pos = mid + Vector3(sin(ang) * 6.8, 2.6, cos(ang) * 6.8)
+			look_target = mid
+		_:
+			desired_pos = Vector3(sin(anim_clock * 0.25) * 1.2, 4.3, 9.5)
+			look_target = Vector3(0.0, 1.2, -0.4)
+
+	var shake_off := Vector3(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0), 0.0) * cam_shake
+	camera.position = camera.position.lerp(desired_pos, clampf(delta * 3.4, 0.0, 1.0)) + shake_off
+	camera.look_at(look_target, Vector3.UP)
+
+
+func _process_playable_mode(delta: float) -> void:
+	var hero: BrickCharScript = chars.get(controlled_id)
+	var partner: BrickCharScript = chars.get("zara" if controlled_id == "leo" else "leo")
+	if not hero:
+		return
+
+	# Entrées Manette USB (Joypad 0) + Clavier
+	var move_x := Input.get_joy_axis(0, JOY_AXIS_LEFT_X)
+	var move_z := Input.get_joy_axis(0, JOY_AXIS_LEFT_Y)
+	if absf(move_x) < 0.18:
+		move_x = 0.0
+	if absf(move_z) < 0.18:
+		move_z = 0.0
+
+	if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_Q) or Input.is_key_pressed(KEY_LEFT):
+		move_x -= 1.0
+	if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT):
+		move_x += 1.0
+	if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_Z) or Input.is_key_pressed(KEY_UP):
+		move_z -= 1.0
+	if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN):
+		move_z += 1.0
+
+	var look_x := Input.get_joy_axis(0, JOY_AXIS_RIGHT_X)
+	if absf(look_x) > 0.2:
+		cam_orbit_yaw -= look_x * delta * 2.2
+	if Input.is_key_pressed(KEY_E):
+		cam_orbit_yaw -= delta * 1.8
+
+	var move_dir := Vector3(move_x, 0.0, move_z).rotated(Vector3.UP, cam_orbit_yaw)
+	if move_dir.length() > 1.0:
+		move_dir = move_dir.normalized()
+
+	var speed := 5.6
+	hero.position.x = clampf(hero.position.x + move_dir.x * speed * delta, -9.2, 9.2)
+	hero.position.z = clampf(hero.position.z + move_dir.z * speed * delta, -5.0, 5.2)
+
+	# Hauteur sol (plateformes latérales vs pont)
+	var floor_y := 0.90 if absf(hero.position.x) > 5.7 else 0.25
+	var jump_pressed := Input.is_key_pressed(KEY_SPACE) or Input.is_joy_button_pressed(0, JOY_BUTTON_A)
+	if hero.position.y <= floor_y + 0.02 and jump_pressed:
+		player_vel_y = 6.8
+
+	player_vel_y -= 17.0 * delta
+	hero.position.y += player_vel_y * delta
+	if hero.position.y < floor_y:
+		hero.position.y = floor_y
+		player_vel_y = 0.0
+
+	if move_dir.length() > 0.12:
+		player_yaw = atan2(-move_dir.x, -move_dir.z)
+		hero.rotation.y = lerp_angle(hero.rotation.y, player_yaw, clampf(delta * 10.0, 0.0, 1.0))
+
+	# Attaque sabre (Manette X / RB ou Clavier F)
+	var attack_pressed := Input.is_key_pressed(KEY_F) or Input.is_joy_button_pressed(0, JOY_BUTTON_X) or Input.is_joy_button_pressed(0, JOY_BUTTON_RIGHT_SHOULDER)
+	if attack_pressed and player_attack_timer <= 0.0:
+		player_attack_timer = 0.42
+		if arena.smash_nearest_crate(hero.global_position, 2.8):
+			cam_shake = 0.25
+		if partner and hero.position.distance_to(partner.position) < 2.6:
+			arena.spawn_clash_sparks((hero.get_blade_tip_global_position() + partner.get_blade_tip_global_position()) * 0.5, 16)
+			cam_shake = 0.22
+			partner.set_action("block")
+
+	var flip_pressed := Input.is_key_pressed(KEY_SHIFT) or Input.is_joy_button_pressed(0, JOY_BUTTON_B)
+	if flip_pressed and player_flip_timer <= 0.0:
+		player_flip_timer = 0.55
+
+	player_attack_timer = maxf(0.0, player_attack_timer - delta)
+	player_flip_timer = maxf(0.0, player_flip_timer - delta)
+
+	if player_attack_timer > 0.0:
+		hero.set_action("slash_right")
+	elif player_flip_timer > 0.0:
+		hero.set_action("jump_flip")
+	elif move_dir.length() > 0.15:
+		hero.set_action("run")
+	else:
+		hero.set_action("guard")
+
+	# Le partenaire regarde le joueur et se met en garde amicale
+	if partner:
+		partner.look_at(Vector3(hero.position.x, partner.position.y, hero.position.z), Vector3.UP)
+		if player_attack_timer <= 0.0:
+			partner.set_action("guard")
+
+	var cam_offset := Vector3(0.0, 3.2, 6.2).rotated(Vector3.UP, cam_orbit_yaw)
+	var desired_cam := hero.position + cam_offset
+	var shake_off := Vector3(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0), 0.0) * cam_shake
+	camera.position = camera.position.lerp(desired_cam, clampf(delta * 6.0, 0.0, 1.0)) + shake_off
+	camera.look_at(hero.position + Vector3(0.0, 1.2, 0.0), Vector3.UP)

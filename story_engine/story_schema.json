@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "BrickTales Story Script",
+  "description": "Format JSON neutre décrivant un court-métrage interactif en briques (lisible par Godot 4, Blender ou Unreal Engine).",
+  "type": "object",
+  "required": ["title", "language", "planet_mood", "characters", "shots"],
+  "properties": {
+    "title": { "type": "string" },
+    "language": { "type": "string", "default": "fr-FR" },
+    "planet_mood": {
+      "type": "string",
+      "enum": ["desert_sunset", "ice_base", "forest_moon", "starship_hangar"]
+    },
+    "characters": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "archetype", "primary_color", "voice_id"],
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "archetype": {
+            "type": "string",
+            "enum": ["knight", "droid", "pilot", "captain", "custom_glb"]
+          },
+          "primary_color": { "type": "string", "description": "Couleur hexadécimale (#RRGGBB)" },
+          "accent_color": { "type": "string" },
+          "saber_color": { "type": "string" },
+          "voice_id": { "type": "string", "description": "Identifiant de voix TTS (Piper / Kokoro)" },
+          "model_glb": { "type": "string", "description": "Chemin optionnel vers un modèle .glb importé de Blender/LDraw" }
+        }
+      }
+    },
+    "shots": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "speaker", "dialogue", "duration_sec", "camera", "action"],
+        "properties": {
+          "id": { "type": "integer" },
+          "speaker": { "type": "string" },
+          "dialogue": { "type": "string" },
+          "emotion": {
+            "type": "string",
+            "enum": ["happy", "excited", "curious", "brave", "surprised", "funny"]
+          },
+          "duration_sec": { "type": "number", "minimum": 1.0 },
+          "camera": {
+            "type": "string",
+            "enum": ["wide_stage", "closeup_speaker", "hero_low_angle", "orbit_action"]
+          },
+          "action": {
+            "type": "string",
+            "enum": ["idle", "talk_bounce", "saber_swing", "droid_spin", "jump_cheer", "approach_center"]
+          },
+          "fx": {
+            "type": "string",
+            "enum": ["none", "saber_ignite", "brick_sparkle", "hyper_flash"]
+          }
+        }
+      }
+    }
+  }
+}

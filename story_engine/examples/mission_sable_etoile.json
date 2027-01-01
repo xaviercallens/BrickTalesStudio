@@ -1,0 +1,86 @@
+{
+  "title": "Mission Sable-Étoile : Le Cristal Perdu",
+  "language": "fr-FR",
+  "planet_mood": "desert_sunset",
+  "characters": [
+    {
+      "id": "leo",
+      "name": "Léo le Chevalier",
+      "archetype": "knight",
+      "primary_color": "#2A6FDB",
+      "accent_color": "#F2C94C",
+      "saber_color": "#33E6FF",
+      "voice_id": "fr_FR-upmc-medium"
+    },
+    {
+      "id": "brik2",
+      "name": "BRIK-2 le Droïde",
+      "archetype": "droid",
+      "primary_color": "#F4F6FA",
+      "accent_color": "#1E56C5",
+      "saber_color": "#000000",
+      "voice_id": "fr_FR-siwis-medium"
+    },
+    {
+      "id": "zara",
+      "name": "Capitaine Zara",
+      "archetype": "captain",
+      "primary_color": "#D93829",
+      "accent_color": "#232730",
+      "saber_color": "#FF4D6D",
+      "voice_id": "fr_FR-siwis-medium"
+    }
+  ],
+  "shots": [
+    {
+      "id": 1,
+      "speaker": "leo",
+      "dialogue": "Regarde BRIK-2 ! On a enfin atterri sur la planète Sable-Étoile !",
+      "emotion": "excited",
+      "duration_sec": 4.2,
+      "camera": "wide_stage",
+      "action": "talk_bounce",
+      "fx": "none"
+    },
+    {
+      "id": 2,
+      "speaker": "brik2",
+      "dialogue": "Bip-boup ! Mes capteurs détectent un cristal d'énergie juste devant la piste !",
+      "emotion": "curious",
+      "duration_sec": 4.0,
+      "camera": "closeup_speaker",
+      "action": "droid_spin",
+      "fx": "brick_sparkle"
+    },
+    {
+      "id": 3,
+      "speaker": "zara",
+      "dialogue": "Pas si vite les aventuriers ! Si on assemble nos briques ensemble, on pourra réparer le vaisseau avant la nuit !",
+      "emotion": "brave",
+      "duration_sec": 4.8,
+      "camera": "closeup_speaker",
+      "action": "approach_center",
+      "fx": "none"
+    },
+    {
+      "id": 4,
+      "speaker": "leo",
+      "dialogue": "Bonne idée Capitaine ! J'allume mon sabre plasma pour éclairer la piste d'atterrissage !",
+      "emotion": "brave",
+      "duration_sec": 4.5,
+      "camera": "hero_low_angle",
+      "action": "saber_swing",
+      "fx": "saber_ignite"
+    },
+    {
+      "id": 5,
+      "speaker": "brik2",
+      "dialogue": "Youpi-bip ! Le moteur stellaire est réparé à cent pour cent ! En route vers de nouvelles galaxies !",
+      "emotion": "happy",
+      "duration_sec": 4.8,
+      "camera": "orbit_action",
+      "action": "jump_cheer",
+      "fx": "hyper_flash"
+    }
+  ]
+}

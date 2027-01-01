@@ -1,0 +1,25 @@
+; Engine configuration file.
+; BrickTales Studio — Godot 4.7 Forward+ Starter
+
+config_version=5
+
+[application]
+
+config/name="BrickTales Studio"
+config/description="Studio 3D open-source pour jeux en briques et petits films d'animation interactifs."
+run/main_scene="res://scenes/DuelDemo.tscn"
+config/features=PackedStringArray("4.7", "Forward Plus")
+
+[display]
+
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/stretch/mode="canvas_items"
+
+[rendering]
+
+anti_aliasing/quality/msaa_3d=2
+anti_aliasing/quality/screen_space_aa=1
+lights_and_shadows/directional_shadow/size=4096
+lights_and_shadows/directional_shadow/soft_shadow_filter_quality=3
+environment/glow/upscale_mode=1
