@@ -1,6 +1,7 @@
 extends Node3D
 
 const StudioStageScript := preload("res://scripts/studio_stage.gd")
+const VoiceClientScript := preload("res://scripts/voice_client.gd")
 
 @onready var stage: StudioStageScript = $Stage
 @onready var camera: Camera3D = $MainCamera
@@ -18,10 +19,15 @@ var speaker_label: Label
 var dialogue_label: Label
 var status_label: Label
 var prompt_input: LineEdit
+var voice_client: VoiceClientScript
 
 
 func _ready() -> void:
 	_setup_cinematic_environment()
+	voice_client = VoiceClientScript.new()
+	voice_client.name = "VoiceClient"
+	voice_client.story_generated.connect(_on_ai_story_generated)
+	add_child(voice_client)
 	_build_ui()
 	story_data = _load_example_story()
 	_start_story(story_data)
@@ -158,6 +164,26 @@ func _on_prompt_submitted(user_text: String) -> void:
 	var cleaned := user_text.strip_edges()
 	if cleaned.is_empty():
 		return
+	prompt_input.text = ""
+	prompt_input.release_focus()
+	if voice_client and voice_client.server_online:
+		status_label.text = "Conteur IA en train de préparer ton histoire avec les voix françaises..."
+		voice_client.request_ai_story(cleaned)
+		return
+	_start_offline_custom_story(cleaned)
+
+
+func _on_ai_story_generated(ok: bool, payload: Dictionary) -> void:
+	if not ok:
+		status_label.text = str(payload.get("reply", payload.get("error", "Mode hors-ligne activé.")))
+		return
+	var generated: Dictionary = payload.get("story", {})
+	if not generated.get("shots", []).is_empty():
+		status_label.text = "Histoire IA prête (%s) | Espace : Pause | R : Rejouer" % str(payload.get("llm_engine", "IA"))
+		_start_story(generated)
+
+
+func _start_offline_custom_story(cleaned: String) -> void:
 	var mood := "ice_base" if ("glace" in cleaned.to_lower() or "neige" in cleaned.to_lower()) else "desert_sunset"
 	var custom_story := {
 		"title": "Histoire demandée : " + cleaned,
@@ -170,8 +196,6 @@ func _on_prompt_submitted(user_text: String) -> void:
 			{"id": 3, "speaker": "zara", "dialogue": "En avant toute l'équipe, c'est parti pour l'aventure !", "duration_sec": 4.2, "camera": "orbit_action", "action": "jump_cheer"}
 		]
 	}
-	prompt_input.text = ""
-	prompt_input.release_focus()
 	_start_story(custom_story)
 
 
@@ -199,6 +223,8 @@ func _apply_shot_ui() -> void:
 			break
 	speaker_label.text = "%s  (Plan %d/%d)" % [speaker_name, current_shot_index + 1, shots.size()]
 	dialogue_label.text = "« %s »" % str(shot.get("dialogue", ""))
+	if voice_client:
+		voice_client.play_shot_voice(shot, "")
 
 
 func _process(delta: float) -> void:

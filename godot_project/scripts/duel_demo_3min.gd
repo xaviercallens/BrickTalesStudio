@@ -3,14 +3,18 @@ extends Node3D
 const BrickCharScript := preload("res://scripts/brick_character.gd")
 const DuelArenaScript := preload("res://scripts/duel_arena.gd")
 const ForceThrowableScript := preload("res://artifacts/props/force_throwable.gd")
+const VoiceClientScript := preload("res://scripts/voice_client.gd")
 
 @onready var arena: DuelArenaScript = $Arena
 @onready var camera: Camera3D = $MainCamera
 @onready var world_env: WorldEnvironment = $WorldEnvironment
 
 var story_data: Dictionary = {}
+var default_story_data: Dictionary = {}
 var chars: Dictionary = {}
 var shots: Array = []
+var current_cache_subdir: String = "duel_3min"
+var voice_client: VoiceClientScript
 
 var current_shot_idx: int = 0
 var shot_elapsed: float = 0.0
@@ -47,6 +51,11 @@ var speaker_label: Label
 var dialogue_label: Label
 var mode_btn: Button
 var play_btn: Button
+var voice_btn: Button
+var story_toggle_btn: Button
+var story_row: HBoxContainer
+var story_input: LineEdit
+var story_send_btn: Button
 var controls_hint: Label
 
 
@@ -55,14 +64,28 @@ func _ready() -> void:
 	arena.build_arena()
 	arena.stud_collected.connect(_on_stud_collected)
 	arena.force_object_impact.connect(_on_force_object_impact)
-	story_data = _load_duel_story()
+
+	voice_client = VoiceClientScript.new()
+	voice_client.name = "VoiceClient"
+	voice_client.server_status_changed.connect(_on_voice_server_status)
+	voice_client.story_generated.connect(_on_ai_story_generated)
+	add_child(voice_client)
+
+	default_story_data = _load_duel_story()
+	story_data = default_story_data
 	shots = story_data.get("shots", [])
-	total_duration = 0.0
-	for s in shots:
-		total_duration += float(s.get("duration_sec", 5.0))
+	_recompute_total_duration()
 	_spawn_cast()
 	_build_hud()
 	_restart_demo()
+
+
+func _recompute_total_duration() -> void:
+	total_duration = 0.0
+	for s in shots:
+		total_duration += float(s.get("duration_sec", 5.0))
+	if progress_bar:
+		progress_bar.max_value = maxf(1.0, total_duration)
 
 
 func _setup_environment() -> void:
@@ -181,13 +204,23 @@ func _build_hud() -> void:
 	var top_right := HBoxContainer.new()
 	top_right.anchor_left = 1.0
 	top_right.anchor_right = 1.0
-	top_right.offset_left = -560
+	top_right.offset_left = -760
 	top_right.offset_right = -18
 	top_right.offset_top = 16
 	top_right.offset_bottom = 56
 	top_right.alignment = BoxContainer.ALIGNMENT_END
 	top_right.add_theme_constant_override("separation", 8)
 	canvas.add_child(top_right)
+
+	voice_btn = Button.new()
+	voice_btn.text = "Voix FR : ON (M)"
+	voice_btn.pressed.connect(_toggle_voice_mute)
+	top_right.add_child(voice_btn)
+
+	story_toggle_btn = Button.new()
+	story_toggle_btn.text = "Histoire IA (H)"
+	story_toggle_btn.pressed.connect(_toggle_story_prompt_bar)
+	top_right.add_child(story_toggle_btn)
 
 	play_btn = Button.new()
 	play_btn.text = "Pause (Espace)"
@@ -201,18 +234,18 @@ func _build_hud() -> void:
 
 	var replay_btn := Button.new()
 	replay_btn.text = "Rejouer (R)"
-	replay_btn.pressed.connect(_restart_demo)
+	replay_btn.pressed.connect(_restart_default_duel)
 	top_right.add_child(replay_btn)
 
 	mode_btn = Button.new()
-	mode_btn.text = "Prendre le contrôle (G)"
+	mode_btn.text = "Jouer (G)"
 	mode_btn.pressed.connect(_toggle_playable_mode)
 	top_right.add_child(mode_btn)
 
 	var bottom_panel := PanelContainer.new()
-	bottom_panel.anchor_left = 0.06
-	bottom_panel.anchor_right = 0.94
-	bottom_panel.anchor_top = 0.78
+	bottom_panel.anchor_left = 0.05
+	bottom_panel.anchor_right = 0.95
+	bottom_panel.anchor_top = 0.74
 	bottom_panel.anchor_bottom = 0.97
 	canvas.add_child(bottom_panel)
 
@@ -233,15 +266,41 @@ func _build_hud() -> void:
 	b_box.add_child(speaker_label)
 
 	dialogue_label = Label.new()
-	dialogue_label.add_theme_font_size_override("font_size", 21)
+	dialogue_label.add_theme_font_size_override("font_size", 20)
 	dialogue_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	b_box.add_child(dialogue_label)
+
+	story_row = HBoxContainer.new()
+	story_row.add_theme_constant_override("separation", 8)
+	story_row.visible = false
+	b_box.add_child(story_row)
+
+	story_input = LineEdit.new()
+	story_input.placeholder_text = "Demande une histoire aux héros (ex: Léo et BRIK-2 utilisent la Force pour construire un pont spatial !)"
+	story_input.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	story_input.text_submitted.connect(_on_story_prompt_submitted)
+	story_row.add_child(story_input)
+
+	story_send_btn = Button.new()
+	story_send_btn.text = "Créer l'histoire !"
+	story_send_btn.pressed.connect(func() -> void: _on_story_prompt_submitted(story_input.text))
+	story_row.add_child(story_send_btn)
 
 	controls_hint = Label.new()
 	controls_hint.add_theme_font_size_override("font_size", 13)
 	controls_hint.modulate = Color("#B8C5D6")
-	controls_hint.text = "Démo 3 min active — Appuie sur G à tout moment pour jouer (Sabre laser, Double Saut haut & Pouvoir de la Force) !"
+	controls_hint.text = "Voix FR actives (M) | Appuie sur H pour inventer une histoire IA | Appuie sur G pour jouer (Sabre, Double-Saut & Force) !"
 	b_box.add_child(controls_hint)
+
+
+func _restart_default_duel() -> void:
+	story_data = default_story_data
+	shots = story_data.get("shots", [])
+	current_cache_subdir = "duel_3min"
+	if title_label:
+		title_label.text = str(story_data.get("title", "BrickTales Studio"))
+	_recompute_total_duration()
+	_restart_demo()
 
 
 func _restart_demo() -> void:
@@ -252,12 +311,14 @@ func _restart_demo() -> void:
 	total_elapsed = 0.0
 	shot_fx_fired = false
 	player_held_object = null
+	if voice_client:
+		voice_client.stop_voice()
 	for cid in chars.keys():
 		chars[cid].set_force_target(null)
 	arena.reset_crates()
 	play_btn.text = "Pause (Espace)"
-	mode_btn.text = "Prendre le contrôle (G)"
-	controls_hint.text = "Démo 3 min active — Appuie sur G à tout moment pour jouer (Sabre laser, Double Saut haut & Pouvoir de la Force) !"
+	mode_btn.text = "Jouer (G)"
+	controls_hint.text = "Voix FR actives (M) | Appuie sur H pour inventer une histoire IA | Appuie sur G pour jouer (Sabre, Double-Saut & Force) !"
 
 	if not shots.is_empty():
 		var s0: Dictionary = shots[0]
@@ -268,10 +329,85 @@ func _restart_demo() -> void:
 		_apply_shot_ui(s0)
 
 
+func _toggle_voice_mute() -> void:
+	if not voice_client:
+		return
+	voice_client.set_enabled(not voice_client.enabled)
+	voice_btn.text = "Voix FR : ON (M)" if voice_client.enabled else "Voix FR : OFF (M)"
+
+
+func _toggle_story_prompt_bar() -> void:
+	if not story_row:
+		return
+	story_row.visible = not story_row.visible
+	if story_row.visible:
+		is_playing = false
+		play_btn.text = "Lecture (Espace)"
+		if voice_client:
+			voice_client.check_server_health()
+		story_input.grab_focus()
+		controls_hint.text = "Écris ton idée (ou Win+H pour dicter à la voix !) puis appuie sur Entrée — Échap pour fermer."
+	else:
+		story_input.release_focus()
+		is_playing = true
+		play_btn.text = "Pause (Espace)"
+
+
+func _on_voice_server_status(online: bool, info: Dictionary) -> void:
+	if not controls_hint or playable_mode:
+		return
+	if online:
+		var engines: Dictionary = info.get("engines", {})
+		var llm_name: String = str(engines.get("ollama_model", "IA"))
+		controls_hint.text = "Serveur Vocal & Conteur IA connecté (%s) | H : Inventer une histoire | M : Voix | G : Jouer" % llm_name
+
+
+func _on_story_prompt_submitted(prompt_text: String) -> void:
+	var cleaned: String = prompt_text.strip_edges()
+	if cleaned.is_empty():
+		return
+	story_input.release_focus()
+	story_send_btn.disabled = true
+	story_send_btn.text = "Création..."
+	speaker_label.text = "Conteur IA BrickTales"
+	dialogue_label.text = "Léo, Capitaine Zara et BRIK-2 préparent ton histoire : « %s »..." % cleaned
+	if voice_client:
+		voice_client.request_ai_story(cleaned)
+
+
+func _on_ai_story_generated(ok: bool, payload: Dictionary) -> void:
+	story_send_btn.disabled = false
+	story_send_btn.text = "Créer l'histoire !"
+	if not ok:
+		var msg: String = str(payload.get("reply", payload.get("error", "Le serveur vocal local ne répond pas.")))
+		speaker_label.text = "Conteur IA — Info"
+		dialogue_label.text = msg
+		return
+
+	var generated: Dictionary = payload.get("story", {})
+	var new_shots: Array = generated.get("shots", [])
+	if new_shots.is_empty():
+		return
+
+	story_data = generated
+	shots = new_shots
+	current_cache_subdir = ""
+	if title_label:
+		title_label.text = str(story_data.get("title", "Histoire Inventée"))
+	_recompute_total_duration()
+	story_input.text = ""
+	story_row.visible = false
+	_restart_demo()
+	var llm_used: String = str(payload.get("llm_engine", "IA"))
+	controls_hint.text = "Histoire IA créée (%s) ! Appuie sur R pour revenir au Duel 3 min, ou H pour une autre histoire !" % llm_used
+
+
 func _toggle_pause() -> void:
 	if playable_mode:
 		return
 	is_playing = not is_playing
+	if not is_playing and voice_client:
+		voice_client.stop_voice()
 	play_btn.text = "Pause (Espace)" if is_playing else "Lecture (Espace)"
 
 
@@ -306,7 +442,11 @@ func _toggle_playable_mode() -> void:
 	for cid in chars.keys():
 		chars[cid].set_force_target(null)
 	if playable_mode:
-		mode_btn.text = "Retour au Film (G)"
+		if voice_client:
+			voice_client.stop_voice()
+		if story_row:
+			story_row.visible = false
+		mode_btn.text = "Retour Film (G)"
 		speaker_label.text = "MODE JEU — Contrôle de %s" % _char_display_name(controlled_id)
 		dialogue_label.text = "ZQSD/Stick : Bouger | Espace/A (x2) : Grand Double-Saut | F/X : Coup Laser | E/LB/Clic Droit : FORCE (Saisir & Jeter!) | Tab/Y : Héros"
 		controls_hint.text = "Pouvoir de la Force actif : appuie une 1ère fois sur E (ou LB manette) pour soulever une caisse, puis une 2e fois pour la jeter sur l'adversaire !"
@@ -315,22 +455,31 @@ func _toggle_playable_mode() -> void:
 		if chars.has("zara"):
 			chars["zara"].set_saber_ignited(true)
 	else:
-		mode_btn.text = "Prendre le contrôle (G)"
-		controls_hint.text = "Retour à la démo chorégraphiée de 3 minutes."
+		mode_btn.text = "Jouer (G)"
+		controls_hint.text = "Retour à la démo chorégraphiée avec voix françaises."
 		if not shots.is_empty():
 			_apply_shot_ui(shots[current_shot_idx])
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if story_input and story_input.has_focus():
+		if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
+			_toggle_story_prompt_bar()
+		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		match event.keycode:
 			KEY_SPACE:
 				if not playable_mode:
 					_toggle_pause()
+			KEY_M:
+				_toggle_voice_mute()
+			KEY_H:
+				if not playable_mode:
+					_toggle_story_prompt_bar()
 			KEY_N:
 				_jump_next_act()
 			KEY_R:
-				_restart_demo()
+				_restart_default_duel()
 			KEY_G:
 				_toggle_playable_mode()
 			KEY_TAB:
@@ -381,6 +530,8 @@ func _apply_shot_ui(shot: Dictionary) -> void:
 	var spk := str(shot.get("speaker", "leo"))
 	speaker_label.text = "%s  (Plan %d/%d)" % [_char_display_name(spk), current_shot_idx + 1, shots.size()]
 	dialogue_label.text = "« %s »" % str(shot.get("dialogue", ""))
+	if voice_client and not playable_mode:
+		voice_client.play_shot_voice(shot, current_cache_subdir)
 
 
 func _on_stud_collected(value: int) -> void:
