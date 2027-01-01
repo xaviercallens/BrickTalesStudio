@@ -1,0 +1,81 @@
+{
+  "version": "1.0",
+  "physics_engine": "Jolt Physics",
+  "transition_solver": "CrossFadeSmoothstep + SecondOrderSpring",
+  "motions": [
+    {
+      "id": "guard",
+      "label": "Garde Chevalier",
+      "cycle_sec": 1.6,
+      "xfade_sec": 0.24,
+      "spring": { "freq_hz": 4.8, "zeta": 0.88, "response": 0.25 },
+      "description": "Position de garde prête au combat avec sabre haut-avant et respiration fluide."
+    },
+    {
+      "id": "slash_diag_120",
+      "label": "Coup Laser Diagonal 120° Rentrant (Haut-Droite -> Bas-Gauche)",
+      "cycle_sec": 0.90,
+      "xfade_sec": 0.16,
+      "spring": { "freq_hz": 6.8, "zeta": 0.78, "response": 0.75 },
+      "phases": { "anticipation": [0.0, 0.24], "strike_120deg": [0.24, 0.62], "recovery": [0.62, 1.0] },
+      "arc_degrees": 120.0,
+      "description": "Armement haut-droite, balayage diagonal rentrant de 120° de haut en bas et de droite à gauche avec traînée plasma progressive, puis amorti vers la garde."
+    },
+    {
+      "id": "slash_left",
+      "label": "Riposte Diagonale Gauche -> Droite",
+      "cycle_sec": 0.85,
+      "xfade_sec": 0.16,
+      "spring": { "freq_hz": 6.5, "zeta": 0.80, "response": 0.65 }
+    },
+    {
+      "id": "overhead_strike",
+      "label": "Frappe Météore Sautée",
+      "cycle_sec": 1.05,
+      "xfade_sec": 0.18,
+      "spring": { "freq_hz": 6.2, "zeta": 0.78, "response": 0.60 }
+    },
+    {
+      "id": "block",
+      "label": "Parade Diagonale",
+      "cycle_sec": 1.0,
+      "xfade_sec": 0.15,
+      "spring": { "freq_hz": 6.5, "zeta": 0.90, "response": 0.50 }
+    },
+    {
+      "id": "clash_lock",
+      "label": "Verrouillage de Sabres (Clash)",
+      "cycle_sec": 1.0,
+      "xfade_sec": 0.18,
+      "spring": { "freq_hz": 7.0, "zeta": 0.85, "response": 0.40 }
+    },
+    {
+      "id": "jump_flip",
+      "label": "Grand Saut Héroïque Jedi (2.85 m + Salto)",
+      "cycle_sec": 0.95,
+      "xfade_sec": 0.18,
+      "spring": { "freq_hz": 6.0, "zeta": 0.82, "response": 0.50 }
+    },
+    {
+      "id": "force_lift",
+      "label": "Pouvoir de la Force — Lévitation",
+      "cycle_sec": 1.4,
+      "xfade_sec": 0.26,
+      "spring": { "freq_hz": 4.5, "zeta": 0.90, "response": 0.20 }
+    },
+    {
+      "id": "force_throw",
+      "label": "Pouvoir de la Force — Projection",
+      "cycle_sec": 0.75,
+      "xfade_sec": 0.14,
+      "spring": { "freq_hz": 7.2, "zeta": 0.76, "response": 0.85 }
+    },
+    {
+      "id": "spin_attack",
+      "label": "Tourbillon Aérien",
+      "cycle_sec": 0.90,
+      "xfade_sec": 0.20,
+      "spring": { "freq_hz": 6.0, "zeta": 0.80, "response": 0.50 }
+    }
+  ]
+}

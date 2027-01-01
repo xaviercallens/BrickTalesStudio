@@ -2,12 +2,14 @@ class_name BrickCharacter
 extends CharacterBody3D
 
 ## Personnage articulé en vraies pièces physiques LDraw (CC BY 4.0)
-## - Sabre LED polycarbonate translucide (shader Light My Bricks) + traînée laser en arc
-## - Pouvoir de la Force : aura main gauche + rayon télékinétique vers l'objet saisi
+## - Transitions fluides C1 via Cross-Fade Smoothstep + Dynamique du 2e ordre (SecondOrderSpring)
+## - Coup laser diagonal 120° rentrant (Haut-Droite -> Bas-Gauche) avec traînée plasma progressive
+## - Sabre LED polycarbonate translucide + Pouvoir de la Force (aura + rayon télékinétique)
 
 const BrickMat := preload("res://scripts/brick_materials.gd")
 const LDrawLoader := preload("res://artifacts/ldraw_mesh_loader.gd")
 const Actions := preload("res://artifacts/actions/action_library.gd")
+const SpringDyn := preload("res://artifacts/actions/spring_dynamics.gd")
 const BLADE_SHADER := preload("res://shaders/lego_lightsaber_blade.gdshader")
 const SLASH_ARC_SHADER := preload("res://shaders/saber_slash_arc.gdshader")
 
@@ -47,8 +49,24 @@ var force_target_node: Node3D = null
 var saber_ignited: bool = false
 var blade_extend: float = 0.0
 var slash_alpha: float = 0.0
+
+# État de transition fluide (Cross-Fade entre action sortante et entrante)
 var current_action: String = "idle"
+var prev_action: String = "idle"
 var anim_time: float = 0.0
+var prev_anim_time: float = 0.0
+var transition_t: float = 1.0
+var transition_duration: float = 0.22
+
+# Ressorts-amortisseurs du 2e ordre par articulation (inertie & fluidité naturelle)
+var _sp_body_y: SpringDyn
+var _sp_torso: SpringDyn
+var _sp_head: SpringDyn
+var _sp_legs: SpringDyn
+var _sp_larm: SpringDyn
+var _sp_rarm: SpringDyn
+var _sp_rhand: SpringDyn
+var _sp_cape: SpringDyn
 
 
 func setup(cfg: Dictionary) -> void:
@@ -58,12 +76,26 @@ func setup(cfg: Dictionary) -> void:
 	primary_color = Color(str(cfg.get("primary_color", "#1252C4")))
 	accent_color = Color(str(cfg.get("accent_color", "#F5C724")))
 	saber_color = Color(str(cfg.get("saber_color", "#1498FF")))
+	_init_springs()
 	_rebuild_mesh()
 
 
 func _ready() -> void:
+	if _sp_torso == null:
+		_init_springs()
 	if body_root == null:
 		_rebuild_mesh()
+
+
+func _init_springs() -> void:
+	_sp_body_y = SpringDyn.new(6.2, 0.86, 0.35, Vector3.ZERO)
+	_sp_torso  = SpringDyn.new(5.6, 0.82, 0.45, Vector3.ZERO)
+	_sp_head   = SpringDyn.new(6.0, 0.88, 0.25, Vector3.ZERO)
+	_sp_legs   = SpringDyn.new(6.4, 0.84, 0.35, Vector3.ZERO)
+	_sp_larm   = SpringDyn.new(5.8, 0.80, 0.45, Vector3(0.08, 0.0, -0.08))
+	_sp_rarm   = SpringDyn.new(6.8, 0.78, 0.65, Vector3(0.18, 0.0, 0.08))
+	_sp_rhand  = SpringDyn.new(7.4, 0.76, 0.70, Vector3.ZERO)
+	_sp_cape   = SpringDyn.new(3.2, 0.62, 0.20, Vector3(-0.18, 0.0, 0.0))
 
 
 func _rebuild_mesh() -> void:
@@ -91,15 +123,15 @@ func _rebuild_mesh() -> void:
 		_build_ldraw_minifig()
 
 
-func _build_slash_arc_mesh() -> ArrayMesh:
-	# Ruban incurvé en arc de cercle (120°) pour la traînée laser des coups de sabre
+func _build_slash_arc_120_mesh() -> ArrayMesh:
+	# Ruban incurvé de 120° exacts (de +60° droite à -60° gauche devant le héros, rentrant vers le centre)
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var segs := 18
-	var r_inner := 0.55
-	var r_outer := 1.85
-	var start_ang := deg_to_rad(-65.0)
-	var end_ang := deg_to_rad(65.0)
+	var segs := 24
+	var r_inner := 0.58
+	var r_outer := 2.05
+	var start_ang := deg_to_rad(60.0)   # Droite (+X, -Z)
+	var end_ang := deg_to_rad(-60.0)    # Gauche (-X, -Z) => arc total exact 120° !
 
 	for i in range(segs):
 		var u0 := float(i) / float(segs)
@@ -129,7 +161,6 @@ func _build_ldraw_minifig() -> void:
 	var head_yellow := Color("#F7CA24")
 	var hand_color := Color("#14171F") if archetype == "captain" else head_yellow
 
-	# 1. Hanches & Jambes LDraw
 	var hips := LDrawLoader.create_mesh_instance("res://artifacts/meshes/minifig_hips.obj", hip_color, 0.04, 0.12)
 	hips.position = Vector3(0.0, 0.80, 0.0)
 	body_root.add_child(hips)
@@ -144,7 +175,6 @@ func _build_ldraw_minifig() -> void:
 	body_root.add_child(left_leg_pivot)
 	left_leg_pivot.add_child(LDrawLoader.create_mesh_instance("res://artifacts/meshes/minifig_leg_left.obj", leg_color, 0.03, 0.12))
 
-	# 2. Torse imprimé LDraw
 	torso_pivot = Node3D.new()
 	torso_pivot.position = Vector3(0.0, 0.80, 0.0)
 	body_root.add_child(torso_pivot)
@@ -152,20 +182,21 @@ func _build_ldraw_minifig() -> void:
 	var torso_path := "res://artifacts/meshes/minifig_torso_zara.obj" if archetype == "captain" else "res://artifacts/meshes/minifig_torso_leo.obj"
 	torso_pivot.add_child(LDrawLoader.create_mesh_instance(torso_path, primary_color, 0.04, 0.11))
 
-	# Traînée laser en arc attachée au torse pour les grands coups de sabre
+	# Arc laser diagonal 120° ancré sur body_root pour garder un plan de coupe propre dans l'espace du personnage
 	slash_arc_mesh = MeshInstance3D.new()
-	slash_arc_mesh.mesh = _build_slash_arc_mesh()
+	slash_arc_mesh.mesh = _build_slash_arc_120_mesh()
 	slash_arc_mat = ShaderMaterial.new()
 	slash_arc_mat.shader = SLASH_ARC_SHADER
 	slash_arc_mat.set_shader_parameter("arc_color", saber_color)
 	slash_arc_mat.set_shader_parameter("arc_alpha", 0.0)
-	slash_arc_mat.set_shader_parameter("arc_energy", 4.2)
+	slash_arc_mat.set_shader_parameter("arc_progress", 0.0)
+	slash_arc_mat.set_shader_parameter("arc_tail_length", 0.65)
+	slash_arc_mat.set_shader_parameter("arc_energy", 4.8)
 	slash_arc_mesh.material_override = slash_arc_mat
-	slash_arc_mesh.position = Vector3(0.15, 0.45, -0.25)
+	slash_arc_mesh.position = Vector3(0.08, 1.28, -0.18)
 	slash_arc_mesh.visible = false
-	torso_pivot.add_child(slash_arc_mesh)
+	body_root.add_child(slash_arc_mesh)
 
-	# 3. Tête imprimée LDraw + Coiffure ou Casque/Visière
 	head_pivot = Node3D.new()
 	head_pivot.position = Vector3(0.0, 0.66, 0.0)
 	torso_pivot.add_child(head_pivot)
@@ -190,7 +221,7 @@ func _build_ldraw_minifig() -> void:
 	else:
 		head_pivot.add_child(LDrawLoader.create_mesh_instance("res://artifacts/meshes/minifig_hair_leo.obj", Color("#4E2D15"), 0.02, 0.16))
 
-	# 4. Bras Gauche + Main en C + Émetteur de la Force (télékinésie !)
+	# Bras Gauche + Main + Pouvoir de la Force
 	left_arm_mount = Node3D.new()
 	left_arm_mount.position = Vector3(-0.311, 0.460, 0.0)
 	left_arm_mount.rotation_degrees = Vector3(0.0, 0.0, -9.782)
@@ -216,7 +247,6 @@ func _build_ldraw_minifig() -> void:
 	force_hand_light.omni_range = 3.2
 	force_hand_marker.add_child(force_hand_light)
 
-	# Rayon télékinétique reliant la main gauche à l'objet soulevé par la Force
 	force_beam_mesh = MeshInstance3D.new()
 	var beam_cyl := CylinderMesh.new()
 	beam_cyl.top_radius = 0.045
@@ -228,7 +258,7 @@ func _build_ldraw_minifig() -> void:
 	force_beam_mesh.visible = false
 	add_child(force_beam_mesh)
 
-	# 5. Bras Droit + Main en C + Sabre Laser LED Polycarbonate LDraw
+	# Bras Droit + Main + Sabre LED Polycarbonate LDraw
 	right_arm_mount = Node3D.new()
 	right_arm_mount.position = Vector3(0.311, 0.460, 0.0)
 	right_arm_mount.rotation_degrees = Vector3(0.0, 0.0, 9.782)
@@ -258,7 +288,6 @@ func _build_ldraw_minifig() -> void:
 		blade_pivot.scale = Vector3(1.0, 0.001, 1.0)
 		grip.add_child(blade_pivot)
 
-		# Lame LDraw 30374 avec shader LED polycarbonate (cœur blanc chaud + halo couleur saturée)
 		var blade_data := LDrawLoader.load_ldraw_obj("res://artifacts/meshes/lightsaber_blade.obj")
 		blade_mesh = MeshInstance3D.new()
 		blade_mesh.mesh = blade_data["mesh"]
@@ -276,7 +305,6 @@ func _build_ldraw_minifig() -> void:
 		blade_tip_marker.position = Vector3(0.0, 1.20, 0.0)
 		blade_pivot.add_child(blade_tip_marker)
 
-		# Lumière saturée du sabre projetant de beaux reflets colorés sur le sol sombre du hangar !
 		saber_light = OmniLight3D.new()
 		saber_light.light_color = saber_color
 		saber_light.light_energy = 0.0
@@ -328,8 +356,14 @@ func set_saber_ignited(ignited: bool) -> void:
 	saber_ignited = ignited
 
 
-func set_action(action_name: String) -> void:
-	current_action = action_name
+func set_action(action_name: String, force_restart: bool = false) -> void:
+	if current_action != action_name or force_restart:
+		prev_action = current_action
+		prev_anim_time = anim_time
+		current_action = action_name
+		anim_time = 0.0
+		transition_duration = Actions.get_transition_duration(action_name)
+		transition_t = 0.0
 
 
 func set_force_target(target: Node3D) -> void:
@@ -344,6 +378,9 @@ func get_blade_tip_global_position() -> Vector3:
 
 func update_animation(delta: float) -> void:
 	anim_time += delta
+	prev_anim_time += delta
+	if transition_t < 1.0:
+		transition_t = minf(1.0, transition_t + delta / maxf(0.04, transition_duration))
 
 	if blade_pivot:
 		var target_ext := 1.0 if saber_ignited else 0.0
@@ -358,41 +395,54 @@ func update_animation(delta: float) -> void:
 		_animate_droid(delta)
 		return
 
-	var pose: Dictionary = Actions.evaluate_minifig_pose(current_action, anim_time)
-	var k := clampf(delta * 13.0, 0.0, 1.0)
+	# 1. Cross-fade fluide entre l'action sortante et la nouvelle action
+	var cur_pose: Dictionary = Actions.evaluate_minifig_pose(current_action, anim_time)
+	var target_pose: Dictionary = cur_pose
+	if transition_t < 1.0:
+		var prev_pose: Dictionary = Actions.evaluate_minifig_pose(prev_action, prev_anim_time)
+		target_pose = Actions.blend_poses(prev_pose, cur_pose, transition_t)
 
-	body_root.position.y = lerpf(body_root.position.y, float(pose["body_y"]), k)
+	# 2. Dynamique physique du 2e ordre sur chaque articulation (inertie + amortissement naturel)
+	body_root.position.y = _sp_body_y.step_float(delta, float(target_pose["body_y"]))
+
 	if current_action == "spin_attack" or current_action == "jump_flip":
-		body_root.rotation = pose["body_rot"]
+		body_root.rotation = target_pose["body_rot"]
 	else:
-		body_root.rotation = body_root.rotation.lerp(pose["body_rot"], k)
+		# Déroulement fluide par plus court chemin angulaire (zéro saut d'angle après un salto/spin !)
+		var rk := clampf(delta * 12.0, 0.0, 1.0)
+		body_root.rotation = Vector3(
+			lerp_angle(body_root.rotation.x, target_pose["body_rot"].x, rk),
+			lerp_angle(body_root.rotation.y, target_pose["body_rot"].y, rk),
+			lerp_angle(body_root.rotation.z, target_pose["body_rot"].z, rk)
+		)
 
-	torso_pivot.rotation = torso_pivot.rotation.lerp(pose["torso_rot"], k)
-	head_pivot.rotation = head_pivot.rotation.lerp(pose["head_rot"], k)
-	left_leg_pivot.rotation.x = lerpf(left_leg_pivot.rotation.x, float(pose["l_leg_x"]), k)
-	right_leg_pivot.rotation.x = lerpf(right_leg_pivot.rotation.x, float(pose["r_leg_x"]), k)
-	left_arm_pivot.rotation = left_arm_pivot.rotation.lerp(pose["l_arm_rot"], k)
-	right_arm_pivot.rotation = right_arm_pivot.rotation.lerp(pose["r_arm_rot"], k)
+	torso_pivot.rotation = _sp_torso.step(delta, target_pose["torso_rot"])
+	head_pivot.rotation = _sp_head.step(delta, target_pose["head_rot"])
+
+	var leg_vec := _sp_legs.step(delta, Vector3(float(target_pose["l_leg_x"]), float(target_pose["r_leg_x"]), 0.0))
+	left_leg_pivot.rotation.x = leg_vec.x
+	right_leg_pivot.rotation.x = leg_vec.y
+
+	left_arm_pivot.rotation = _sp_larm.step(delta, target_pose["l_arm_rot"])
+	right_arm_pivot.rotation = _sp_rarm.step(delta, target_pose["r_arm_rot"])
+
 	if right_hand_pivot:
 		var base_hand := Vector3(deg_to_rad(-45.0), 0.0, 0.0)
-		right_hand_pivot.rotation = right_hand_pivot.rotation.lerp(base_hand + pose["r_hand_rot"], k)
-	if cape_pivot:
-		cape_pivot.rotation.x = lerpf(cape_pivot.rotation.x, float(pose["cape_x"]), k)
+		var hand_off := _sp_rhand.step(delta, target_pose["r_hand_rot"])
+		right_hand_pivot.rotation = base_hand + hand_off
 
-	# Traînée laser en arc visible lors des coups de sabre !
+	if cape_pivot:
+		cape_pivot.rotation.x = _sp_cape.step_float(delta, float(target_pose["cape_x"]))
+
+	# 3. Traînée laser progressive de 120° exactement synchronisée avec la lame !
 	if slash_arc_mesh and slash_arc_mat:
-		var is_slashing := saber_ignited and current_action in ["slash_right", "slash_left", "overhead_strike", "spin_attack"]
-		slash_alpha = lerpf(slash_alpha, 0.92 if is_slashing else 0.0, clampf(delta * 16.0, 0.0, 1.0))
+		var target_alpha := float(target_pose["slash_alpha"]) if saber_ignited else 0.0
+		slash_alpha = lerpf(slash_alpha, target_alpha, clampf(delta * 18.0, 0.0, 1.0))
 		slash_arc_mesh.visible = slash_alpha > 0.04
 		slash_arc_mat.set_shader_parameter("arc_alpha", slash_alpha)
-		if current_action == "overhead_strike":
-			slash_arc_mesh.rotation_degrees = Vector3(0.0, 0.0, 90.0)
-		elif current_action == "slash_left":
-			slash_arc_mesh.rotation_degrees = Vector3(14.0, 0.0, -18.0)
-		else:
-			slash_arc_mesh.rotation_degrees = Vector3(-14.0, 0.0, 18.0)
+		slash_arc_mat.set_shader_parameter("arc_progress", float(target_pose["slash_progress"]))
+		slash_arc_mesh.rotation_degrees = target_pose["slash_plane_rot"]
 
-	# Rayon télékinétique de la Force reliant la main gauche à l'objet soulevé
 	_update_force_beam(delta)
 
 

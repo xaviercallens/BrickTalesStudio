@@ -33,6 +33,7 @@ VALID_ACTIONS = {
     "run",
     "talk_bounce",
     "saber_swing",
+    "slash_diag_120",
     "slash_right",
     "slash_left",
     "overhead_strike",

@@ -21,13 +21,13 @@ flowchart LR
 
 ## Détail des Jalons
 
-### Étape 1 — Personnages & Scènes en Briques + Démo Combat 3 Minutes *(EN COURS)*
-- **Objectif :** Obtenir un rendu plastique ABS verni de haute qualité (Clearcoat, micro-grain, Bloom sur les sabres, SSAO, ACES) avec de vrais personnages articulés en briques dans un décor riche.
+### Étape 1 — Personnages & Scènes en Briques + Mouvements Clés & Démo Combat 3 Minutes *(LIVRÉE — v0.3.0)*
+- **Objectif :** Obtenir un rendu plastique ABS verni de haute qualité (Clearcoat, micro-grain, sabres LED polycarbonate translucide, reflets SSR sur sol sombre, portail violet) avec de vraies pièces LDraw articulées, des transitions fluides et une QA vidéo 10 FPS.
 - **Livrables :**
-  - Générateur de personnages en briques articulés (`brick_character.gd` : jambes, hanches, torse biseauté, épaules, bras, mains en C, tête cylindrique + tenon, casque/cheveux, cape, sabre plasma rétractable avec étincelles).
-  - Arène en briques multi-niveaux (`duel_arena.gd` : plaque à tenons, pont central, arches, cristaux lumineux, caisses en briques destructibles avec projection de tenons).
-  - **Démo chorégraphiée de 3 minutes (180 s)** en 5 actes entre **Léo le Chevalier** et **Capitaine Zara** (sous-titres FR, caméras cinématiques, chocs de sabres avec étincelles et tremblement caméra, minuterie `00:00 / 03:00`).
-  - Lanceur Windows en 1 clic (`lancer_demo_combat_3min.cmd`).
+  - **27 artefacts 3D officiels LDraw (CC BY 4.0)** compilés (`tools/ldraw_compiler.py`) : minifigurines articulées aux pivots officiels (`973p5b`, `973p6a`, `3626bp05`, `3626bp09`, `3815`–`3820`, `40233`, `2446`/`2447`, `23306`, `30374`), droïde astromécano (`30367b`/`30361a`/`17486`), briques, pentes, caisses `30150`, cristal `30385` et tenons `6141`.
+  - **Physique Jolt Physics + Transitions du 2e ordre** (`spring_dynamics.gd` + `motion_catalog.json` + `action_library.gd`) : Cross-Fade Smoothstep + ressorts-amortisseurs par articulation, **Coup Laser Diagonal 120° Rentrant** (Haut-Droite → Bas-Gauche) avec traînée plasma progressive, **Grands Double-Sauts Jedi (2,85 m)** et **Pouvoir de la Force** (`force_throwable.gd` : saisir et jeter des objets LEGO en `RigidBody3D`).
+  - **Arène Hangar Spatial sombre & lumineuse** (`duel_arena.gd`) inspirée *Light My Bricks* + **Démo chorégraphiée de 3 minutes (180 s)** en 5 actes + mode jeu interactif (`G` / manette USB).
+  - **Studio QA Vidéo & Analyse 10 FPS** (`CaptureMotionQA.tscn` + `tools/build_qa_videos.py` + `lancer_qa_videos.cmd`) générant 4 vidéos MP4 H.264 et leurs planches chronologiques à 10 images/s.
 
 ### Étape 2 — Voix Françaises Multi-Personnages & Conteur IA
 - **Réutilisation directe :**

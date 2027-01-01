@@ -18,10 +18,11 @@ Double-cliquez sur **`lancer_demo_combat_3min.cmd`** (ou lancez avec Godot 4.7.1
 ```
 
 Ce que contient la démo :
-- **Personnages en briques articulés** (`godot_project/scripts/brick_character.gd`) : **Léo le Chevalier** (sabre plasma cyan), **Capitaine Zara** (casque à visière, cape articulée, sabre cramoisi) et **BRIK-2 le Droïde** (dôme rotatif) rendus avec le shader plastique ABS verni (`lego_abs_plastic.gdshader`).
-- **Arène en briques multi-niveaux** (`duel_arena.gd`) : plaque à tenons instanciés GPU (`MultiMeshInstance3D`), pont central, plateformes surélevées, arche spatiale, vaisseau garé, cristal lumineux et **caisses en briques destructibles** projetant des tenons colorés !
-- **Chorégraphie complète de 3:00 exactes (180 s)** en 5 actes (`story_engine/examples/duel_3min.json`) avec sous-titres FR, minuterie `00:00 / 03:00`, chocs de sabres avec étincelles et caméras dynamiques.
-- **Aperçu prise de contrôle immédiate (`G`)** : testez dès maintenant le contrôle du héros à la **manette USB** (ou clavier ZQSD / flèches + Espace + F + Maj + Tab).
+- **Personnages en briques articulés (vraies pièces LDraw CC BY 4.0)** (`godot_project/scripts/brick_character.gd`) : **Léo le Chevalier** (sabre LED polycarbonate bleu électrique), **Capitaine Zara** (casque + visière, cape articulée, sabre rouge profond) et **BRIK-2 le Droïde** (astromécano LDraw).
+- **Physique & Transitions fluides** : moteur **Jolt Physics** natif Godot 4.7 + solveur de **dynamique du 2e ordre (ressorts-amortisseurs)** + **Coup Laser Diagonal 120° Rentrant** (Haut-Droite → Bas-Gauche) avec traînée plasma progressive, **Grands Double-Sauts Jedi** et **Pouvoir de la Force** (saisir & jeter des caisses/briques LEGO en `RigidBody3D`).
+- **Arène Hangar Spatial sombre & lumineuse** (`duel_arena.gd`) : pont obsidienne brillant avec reflets (SSR), portail violet lumineux, néons réacteur ambre, 6 objets manipulables par la Force et tenons à collecter.
+- **Chorégraphie complète de 3:00 exactes (180 s)** en 5 actes (`story_engine/examples/duel_3min.json`) avec sous-titres FR, minuterie `00:00 / 03:00` et mode jeu interactif (`G` / manette USB).
+- **QA Vidéo & Analyse 10 FPS** (`lancer_qa_videos.cmd`) : génère automatiquement 4 courtes vidéos MP4 H.264 des mouvements clés et leurs planches chronologiques à **10 images/seconde** (`renders/qa_videos/`).
 
 ---
 

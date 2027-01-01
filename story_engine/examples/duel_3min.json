@@ -90,10 +90,10 @@
     {
       "id": 7, "act": 2, "act_title": "Acte II — Premiers Échanges & Esquives",
       "speaker": "leo",
-      "dialogue": "Hyaah ! Première attaque éclair !",
+      "dialogue": "Hyaah ! Coup laser diagonal 120 degrés !",
       "duration_sec": 6.5, "camera": "clash_closeup",
-      "leo_pos": [-0.85, 0.25, 0.0], "leo_action": "slash_right", "leo_saber": true,
-      "zara_pos": [0.85, 0.25, 0.0], "zara_action": "block", "zara_saber": true,
+      "leo_pos": [-0.95, 0.25, 0.0], "leo_action": "slash_diag_120", "leo_saber": true,
+      "zara_pos": [0.95, 0.25, 0.0], "zara_action": "block", "zara_saber": true,
       "brik2_action": "talk_bounce", "fx": "clash_sparks"
     },
     {

@@ -563,7 +563,8 @@ func _trigger_player_saber_attack() -> void:
 	var partner: BrickCharScript = chars.get("zara" if controlled_id == "leo" else "leo")
 	if not hero or player_attack_timer > 0.0:
 		return
-	player_attack_timer = 0.42
+	player_attack_timer = 0.88
+	hero.set_action("slash_diag_120", true)
 	if arena.smash_nearest_crate(hero.global_position, 2.8):
 		cam_shake = 0.25
 	if partner and hero.position.distance_to(partner.position) < 2.8:
@@ -694,7 +695,7 @@ func _process_playable_mode(delta: float) -> void:
 	elif is_instance_valid(player_held_object) and player_held_object.state == ForceThrowableScript.State.HELD:
 		hero.set_action("force_lift")
 	elif player_attack_timer > 0.0:
-		hero.set_action("slash_right")
+		hero.set_action("slash_diag_120")
 	elif player_flip_timer > 0.0:
 		hero.set_action("jump_flip")
 	elif move_dir.length() > 0.15:
