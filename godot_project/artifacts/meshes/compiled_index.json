@@ -553,5 +553,558 @@
     ],
     "name": "crystal",
     "part": "30385.dat"
+  },
+  {
+    "file": "godot_project\\artifacts\\meshes\\minifig_head_smile.obj",
+    "triangles": 1452,
+    "vertices": 798,
+    "colors": [
+      0,
+      16
+    ],
+    "bounds_min": [
+      -0.26,
+      -0.0,
+      -0.26
+    ],
+    "bounds_max": [
+      0.26,
+      0.56,
+      0.26
+    ],
+    "name": "minifig_head_smile",
+    "part": "3626bp01.dat"
+  },
+  {
+    "file": "godot_project\\artifacts\\meshes\\minifig_head_shades.obj",
+    "triangles": 1298,
+    "vertices": 713,
+    "colors": [
+      0,
+      16
+    ],
+    "bounds_min": [
+      -0.26,
+      -0.0,
+      -0.26
+    ],
+    "bounds_max": [
+      0.26,
+      0.56,
+      0.26
+    ],
+    "name": "minifig_head_shades",
+    "part": "3626bp04.dat"
+  },
+  {
+    "file": "godot_project\\artifacts\\meshes\\minifig_head_cube.obj",
+    "triangles": 316,
+    "vertices": 208,
+    "colors": [
+      16
+    ],
+    "bounds_min": [
+      -0.3,
+      -0.18,
+      -0.3
+    ],
+    "bounds_max": [
+      0.3,
+      0.48,
+      0.3
+    ],
+    "name": "minifig_head_cube",
+    "part": "19729.dat"
+  },
+  {
+    "file": "godot_project\\artifacts\\meshes\\minifig_torso_pirate.obj",
+    "triangles": 1910,
+    "vertices": 1055,
+    "colors": [
+      0,
+      4,
+      14,
+      16
+    ],
+    "bounds_min": [
+      -0.38,
+      -0.0,
+      -0.2
+    ],
+    "bounds_max": [
+      0.38,
+      0.88,
+      0.2
+    ],
+    "name": "minifig_torso_pirate",
+    "part": "973p38.dat"
+  },
+  {
+    "file": "godot_project\\artifacts\\meshes\\minifig_torso_eng.obj",
+    "triangles": 1254,
+    "vertices": 669,
+    "colors": [
+      0,
+      1,
+      16
+    ],
+    "bounds_min": [
+      -0.38,
+      -0.0,
+      -0.2
+    ],
+    "bounds_max": [
+      0.38,
+      0.88,
+      0.2
+    ],
+    "name": "minifig_torso_eng",
+    "part": "973p1b.dat"
+  },
+  {
+    "file": "godot_project\\artifacts\\meshes\\minifig_torso_hero.obj",
+    "triangles": 1152,
+    "vertices": 617,
+    "colors": [
+      15,
+      16
+    ],
+    "bounds_min": [
+      -0.38,
+      -0.0,
+      -0.2
+    ],
+    "bounds_max": [
+      0.38,
+      0.88,
+      0.2
+    ],
+    "name": "minifig_torso_hero",
+    "part": "973p52.dat"
+  },
+  {
+    "file": "godot_project\\artifacts\\meshes\\minifig_torso_knight.obj",
+    "triangles": 3268,
+    "vertices": 1676,
+    "colors": [
+      0,
+      4,
+      15,
+      16,
+      80,
+      82
+    ],
+    "bounds_min": [
+      -0.38,
+      -0.0,
+      -0.2
+    ],
+    "bounds_max": [
+      0.38,
+      0.88,
+      0.2
+    ],
+    "name": "minifig_torso_knight",
+    "part": "973p4c.dat"
+  },
+  {
+    "file": "godot_project\\artifacts\\meshes\\hat_pirate.obj",
+    "triangles": 1348,
+    "vertices": 771,
+    "colors": [
+      16
+    ],
+    "bounds_min": [
+      -0.52,
+      0.32,
+      -0.32
+    ],
+    "bounds_max": [
+      0.52,
+      0.86,
+      0.32
+    ],
+    "name": "hat_pirate",
+    "part": "2528.dat"
+  },
+  {
+    "file": "godot_project\\artifacts\\meshes\\hat_hardhat.obj",
+    "triangles": 962,
+    "vertices": 631,
+    "colors": [
+      16
+    ],
+    "bounds_min": [
+      -0.34,
+      0.36,
+      -0.44
+    ],
+    "bounds_max": [
+      0.34,
+      0.7,
+      0.34
+    ],
+    "name": "hat_hardhat",
+    "part": "3833.dat"
+  },
+  {
+    "file": "godot_project\\artifacts\\meshes\\hat_wizard.obj",
+    "triangles": 882,
+    "vertices": 496,
+    "colors": [
+      16
+    ],
+    "bounds_min": [
+      -0.54,
+      0.12,
+      -0.5366
+    ],
+    "bounds_max": [
+      0.54,
+      0.898,
+      0.774
+    ],
+    "name": "hat_wizard",
+    "part": "6131.dat"
+  },
+  {
+    "file": "godot_project\\artifacts\\meshes\\hat_chef.obj",
+    "triangles": 1532,
+    "vertices": 928,
+    "colors": [
+      16
+    ],
+    "bounds_min": [
+      -0.36,
+      0.304,
+      -0.36
+    ],
+    "bounds_max": [
+      0.36,
+      0.8,
+      0.36
+    ],
+    "name": "hat_chef",
+    "part": "3898.dat"
+  },
+  {
+    "file": "godot_project\\artifacts\\meshes\\hat_police.obj",
+    "triangles": 1094,
+    "vertices": 565,
+    "colors": [
+      16
+    ],
+    "bounds_min": [
+      -0.328,
+      0.3512,
+      -0.3654
+    ],
+    "bounds_max": [
+      0.3256,
+      0.6688,
+      0.3488
+    ],
+    "name": "hat_police",
+    "part": "3624.dat"
+  },
+  {
+    "file": "godot_project\\artifacts\\meshes\\hat_crown.obj",
+    "triangles": 3754,
+    "vertices": 2454,
+    "colors": [
+      16
+    ],
+    "bounds_min": [
+      -0.4148,
+      0.02,
+      -0.3778
+    ],
+    "bounds_max": [
+      0.4148,
+      0.84,
+      0.4148
+    ],
+    "name": "hat_crown",
+    "part": "71015.dat"
+  },
+  {
+    "file": "godot_project\\artifacts\\meshes\\hat_knight.obj",
+    "triangles": 1122,
+    "vertices": 643,
+    "colors": [
+      16
+    ],
+    "bounds_min": [
+      -0.3984,
+      0.0106,
+      -0.3554
+    ],
+    "bounds_max": [
+      0.3984,
+      0.7268,
+      0.375
+    ],
+    "name": "hat_knight",
+    "part": "48493.dat"
+  },
+  {
+    "file": "godot_project\\artifacts\\meshes\\hair_male.obj",
+    "triangles": 919,
+    "vertices": 494,
+    "colors": [
+      16
+    ],
+    "bounds_min": [
+      -0.2982,
+      0.1393,
+      -0.3002
+    ],
+    "bounds_max": [
+      0.3023,
+      0.6207,
+      0.3182
+    ],
+    "name": "hair_male",
+    "part": "3901.dat"
+  },
+  {
+    "file": "godot_project\\artifacts\\meshes\\hair_female.obj",
+    "triangles": 1486,
+    "vertices": 761,
+    "colors": [
+      16
+    ],
+    "bounds_min": [
+      -0.4034,
+      0.138,
+      -0.4118
+    ],
+    "bounds_max": [
+      0.3063,
+      0.7599,
+      0.4982
+    ],
+    "name": "hair_female",
+    "part": "93562.dat"
+  },
+  {
+    "file": "godot_project\\artifacts\\meshes\\tool_cutlass.obj",
+    "triangles": 1925,
+    "vertices": 1062,
+    "colors": [
+      16
+    ],
+    "bounds_min": [
+      -0.12,
+      -0.28,
+      -0.24
+    ],
+    "bounds_max": [
+      0.12,
+      1.24,
+      0.16
+    ],
+    "name": "tool_cutlass",
+    "part": "2530.dat"
+  },
+  {
+    "file": "godot_project\\artifacts\\meshes\\tool_wrench.obj",
+    "triangles": 502,
+    "vertices": 294,
+    "colors": [
+      16
+    ],
+    "bounds_min": [
+      -0.08,
+      -0.85,
+      -0.1828
+    ],
+    "bounds_max": [
+      0.08,
+      0.5974,
+      0.176
+    ],
+    "name": "tool_wrench",
+    "part": "4006.dat"
+  },
+  {
+    "file": "godot_project\\artifacts\\meshes\\tool_pickaxe.obj",
+    "triangles": 830,
+    "vertices": 443,
+    "colors": [
+      16
+    ],
+    "bounds_min": [
+      -0.08,
+      -0.84,
+      -0.6
+    ],
+    "bounds_max": [
+      0.08,
+      0.8,
+      0.6
+    ],
+    "name": "tool_pickaxe",
+    "part": "3841.dat"
+  },
+  {
+    "file": "godot_project\\artifacts\\meshes\\tool_shield.obj",
+    "triangles": 328,
+    "vertices": 216,
+    "colors": [
+      16
+    ],
+    "bounds_min": [
+      -0.4,
+      -0.6474,
+      -0.2
+    ],
+    "bounds_max": [
+      0.4,
+      0.28,
+      0.28
+    ],
+    "name": "tool_shield",
+    "part": "3846.dat"
+  },
+  {
+    "file": "godot_project\\artifacts\\meshes\\tool_sword.obj",
+    "triangles": 4088,
+    "vertices": 2060,
+    "colors": [
+      16
+    ],
+    "bounds_min": [
+      -0.08,
+      -0.44,
+      -0.32
+    ],
+    "bounds_max": [
+      0.08,
+      1.16,
+      0.32
+    ],
+    "name": "tool_sword",
+    "part": "3847.dat"
+  },
+  {
+    "file": "godot_project\\artifacts\\meshes\\tool_guitar.obj",
+    "triangles": 1902,
+    "vertices": 966,
+    "colors": [
+      16
+    ],
+    "bounds_min": [
+      -0.287,
+      -0.178,
+      -0.08
+    ],
+    "bounds_max": [
+      0.2863,
+      1.5974,
+      0.25
+    ],
+    "name": "tool_guitar",
+    "part": "11640.dat"
+  },
+  {
+    "file": "godot_project\\artifacts\\meshes\\prop_chest.obj",
+    "triangles": 2256,
+    "vertices": 1325,
+    "colors": [
+      16
+    ],
+    "bounds_min": [
+      -1.04,
+      -0.16,
+      -0.4
+    ],
+    "bounds_max": [
+      1.04,
+      0.52,
+      0.4
+    ],
+    "name": "prop_chest",
+    "part": "4738a.dat"
+  },
+  {
+    "file": "godot_project\\artifacts\\meshes\\prop_pine.obj",
+    "triangles": 4592,
+    "vertices": 2981,
+    "colors": [
+      16
+    ],
+    "bounds_min": [
+      -0.879,
+      -0.16,
+      -0.88
+    ],
+    "bounds_max": [
+      0.879,
+      3.02,
+      0.88
+    ],
+    "name": "prop_pine",
+    "part": "3471.dat"
+  },
+  {
+    "file": "godot_project\\artifacts\\meshes\\prop_palm_top.obj",
+    "triangles": 2972,
+    "vertices": 1647,
+    "colors": [
+      16
+    ],
+    "bounds_min": [
+      -0.28,
+      -0.8,
+      -0.28
+    ],
+    "bounds_max": [
+      0.28,
+      0.4,
+      0.28
+    ],
+    "name": "prop_palm_top",
+    "part": "2566.dat"
+  },
+  {
+    "file": "godot_project\\artifacts\\meshes\\prop_cone_4x4.obj",
+    "triangles": 4016,
+    "vertices": 2384,
+    "colors": [
+      16
+    ],
+    "bounds_min": [
+      -0.8,
+      -0.0,
+      -0.8
+    ],
+    "bounds_max": [
+      0.8,
+      1.04,
+      0.8
+    ],
+    "name": "prop_cone_4x4",
+    "part": "3943b.dat"
+  },
+  {
+    "file": "godot_project\\artifacts\\meshes\\prop_radar_dish.obj",
+    "triangles": 1936,
+    "vertices": 1107,
+    "colors": [
+      16
+    ],
+    "bounds_min": [
+      -0.8,
+      -0.16,
+      -0.8
+    ],
+    "bounds_max": [
+      0.8,
+      0.24,
+      0.8
+    ],
+    "name": "prop_radar_dish",
+    "part": "3960.dat"
   }
 ]

@@ -19,20 +19,21 @@ extends RefCounted
 static func get_transition_duration(action: String) -> float:
 	match action:
 		"slash_diag_120", "slash_right", "slash_left":
-			return 0.16
+			return 0.24
 		"block", "force_throw":
-			return 0.14
+			return 0.20
 		"guard", "idle", "force_lift":
-			return 0.26
+			return 0.34
 		"jump_flip", "spin_attack", "overhead_strike":
-			return 0.18
+			return 0.26
 		_:
-			return 0.22
+			return 0.30
 
 
 static func _smoothstep01(x: float) -> float:
+	# Smootherstep quintique (continuité C2 : vitesse ET accélération nulles aux bornes !)
 	var c := clampf(x, 0.0, 1.0)
-	return c * c * (3.0 - 2.0 * c)
+	return c * c * c * (c * (c * 6.0 - 15.0) + 10.0)
 
 
 static func _ease_in_out_cubic(x: float) -> float:
@@ -353,5 +354,69 @@ static func evaluate_minifig_pose(action: String, t: float) -> Dictionary:
 			pose["l_arm_rot"] = Vector3(0.55 + sin(t * 6.0) * 0.22, 0.0, -0.18)
 			pose["r_arm_rot"] = Vector3(0.70 - sin(t * 5.2) * 0.20, 0.0, 0.18)
 			pose["cape_x"] = -0.24
+
+		"hero_super_pose":
+			# Pose héroïque Super-Héros (torse fier, poings levés, cape au vent)
+			pose["body_y"] = 0.04 + absf(sin(t * 2.6)) * 0.05
+			pose["torso_rot"] = Vector3(0.10, sin(t * 1.4) * 0.10, 0.0)
+			pose["head_rot"] = Vector3(-0.06, -sin(t * 1.4) * 0.10, 0.0)
+			pose["l_leg_x"] = 0.28
+			pose["r_leg_x"] = -0.24
+			pose["l_arm_rot"] = Vector3(0.35, 0.0, -0.58)
+			pose["r_arm_rot"] = Vector3(2.45 + sin(t * 3.2) * 0.08, 0.0, 0.22)
+			pose["cape_x"] = -0.68 - absf(sin(t * 4.5)) * 0.16
+
+		"pirate_flourish":
+			# Moulinet de sabre corsaire flamboyant !
+			var w := sin(t * 6.5)
+			pose["body_y"] = absf(sin(t * 4.2)) * 0.12
+			pose["torso_rot"] = Vector3(-0.12, w * 0.48, w * 0.08)
+			pose["head_rot"] = Vector3(0.0, -w * 0.25, 0.0)
+			pose["l_leg_x"] = 0.34
+			pose["r_leg_x"] = -0.32
+			pose["l_arm_rot"] = Vector3(0.45, 0.0, -0.72)
+			pose["r_arm_rot"] = Vector3(1.15 + w * 0.65, w * 0.28, 0.25 - w * 0.42)
+			pose["r_hand_rot"] = Vector3(-0.35 + w * 0.45, 0.0, -w * 0.55)
+			pose["cape_x"] = -0.45 - absf(w) * 0.28
+
+		"engineer_build":
+			# Mouvement d'ingénieur qui serre des boulons et assemble des briques !
+			var b := sin(t * 8.5)
+			pose["body_y"] = absf(sin(t * 4.2)) * 0.05
+			pose["torso_rot"] = Vector3(-0.18, sin(t * 2.5) * 0.15, 0.0)
+			pose["head_rot"] = Vector3(0.14, sin(t * 2.5) * 0.12, 0.0)
+			pose["l_leg_x"] = 0.14
+			pose["r_leg_x"] = -0.14
+			pose["l_arm_rot"] = Vector3(1.12 - b * 0.16, 0.15, 0.22)
+			pose["r_arm_rot"] = Vector3(1.25 + b * 0.28, -0.15, -0.20)
+			pose["r_hand_rot"] = Vector3(-0.20, 0.0, b * 0.55)
+			pose["cape_x"] = -0.20
+
+		"mine_swing":
+			# Coup de pioche cubique énergique (haut -> bas) !
+			var m := fmod(maxf(0.0, t), 0.72) / 0.72
+			var k := _ease_in_out_cubic(m)
+			var swing := sin(k * PI)
+			pose["body_y"] = swing * 0.14
+			pose["torso_rot"] = Vector3(lerpf(0.18, -0.34, swing), 0.0, 0.0)
+			pose["l_leg_x"] = 0.24
+			pose["r_leg_x"] = -0.24
+			pose["l_arm_rot"] = Vector3(lerpf(0.65, 1.15, swing), 0.0, -0.18)
+			pose["r_arm_rot"] = Vector3(lerpf(2.35, 0.35, swing), 0.0, 0.14)
+			pose["r_hand_rot"] = Vector3(lerpf(-0.15, -0.95, swing), 0.0, 0.0)
+			pose["cape_x"] = -0.32
+
+		"super_genial_dance":
+			# Danse joyeuse « Tout est Super Génial ! » avec sauts, bras rythmés et déhanché !
+			var beat := sin(t * 9.0)
+			var beat2 := cos(t * 4.5)
+			pose["body_y"] = absf(sin(t * 9.0)) * 0.32
+			pose["torso_rot"] = Vector3(-0.06, beat2 * 0.35, beat * 0.16)
+			pose["head_rot"] = Vector3(0.0, -beat2 * 0.24, -beat * 0.14)
+			pose["l_leg_x"] = beat * 0.42
+			pose["r_leg_x"] = -beat * 0.42
+			pose["l_arm_rot"] = Vector3(1.85 + beat * 0.65, 0.0, -0.42)
+			pose["r_arm_rot"] = Vector3(1.85 - beat * 0.65, 0.0, 0.42)
+			pose["cape_x"] = -0.50 - absf(beat) * 0.25
 
 	return pose

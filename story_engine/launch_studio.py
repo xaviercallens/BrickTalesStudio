@@ -46,8 +46,12 @@ def _find_godot_exe() -> str | None:
 
 def main() -> int:
     voice_dir = ROOT_DIR / "renders" / "voices" / "duel_3min"
-    existing_wavs = list(voice_dir.glob("shot_*.wav")) if voice_dir.exists() else []
-    if len(existing_wavs) < 27:
+    existing_audio = (
+        list(voice_dir.glob("shot_*.mp3")) + list(voice_dir.glob("shot_*.wav"))
+        if voice_dir.exists()
+        else []
+    )
+    if len(existing_audio) < 27:
         print("[BrickTales] Préparation des 27 voix françaises (une seule fois)...")
         subprocess.run(
             [sys.executable, str(ROOT_DIR / "story_engine" / "voice_director_server.py"), "--prerender-duel"],

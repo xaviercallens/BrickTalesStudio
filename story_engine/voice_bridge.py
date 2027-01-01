@@ -10,6 +10,7 @@ d'environnement (et optionnellement un fichier `.env` local hors dépôt via `LI
 
 from __future__ import annotations
 
+import array
 import asyncio
 import base64
 import hashlib
@@ -27,8 +28,6 @@ import wave
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
-import numpy as np
-
 ROOT_DIR = Path(__file__).resolve().parent.parent
 VOICE_CACHE_DIR = ROOT_DIR / "renders" / "voices"
 OLLAMA_URL = os.environ.get("OLLAMA_HOST", "http://127.0.0.1:11434").rstrip("/")
@@ -42,45 +41,101 @@ PREFERRED_OLLAMA_MODELS = (
 )
 PREFERRED_GEMINI_MODELS = ("gemini-2.5-flash", "gemini-2.0-flash", "gemini-1.5-flash")
 
-# Profils vocaux français distincts par personnage en briques
-CHARACTER_VOICE_PROFILES: Dict[str, Dict[str, Any]] = {
-    "leo": {
-        "display_name": "Léo le Chevalier",
-        "edge_voice": "fr-FR-HenriNeural",
-        "edge_pitch": "+8Hz",      # Jeune héros français énergique
-        "edge_rate": "+6%",
-        "google_voice": "fr-FR-Neural2-B",
-        "google_pitch": 3.5,
-        "google_rate": 1.07,
-        "sapi_rate": 1,
-        "sapi_pitch_ratio": 0.88,  # Timbre plus grave si repli SAPI mono-voix
-        "droid_fx": False,
+# Profils vocaux français HD ultra-naturels (zéro pitch-shift artificiel = zéro effet métallique !)
+VOICE_PRESETS: Dict[str, Dict[str, Dict[str, Any]]] = {
+    "naturel_hd": {
+        "leo": {
+            "display_name": "Léo le Chevalier",
+            "edge_voice": "fr-FR-RemyMultilingualNeural",
+            "edge_pitch": "+0Hz",
+            "edge_rate": "+2%",
+            "google_voice": "fr-FR-Neural2-B",
+            "google_pitch": 0.0,
+            "google_rate": 1.03,
+            "sapi_rate": 0,
+            "sapi_pitch_ratio": 0.94,
+            "droid_fx": False,
+        },
+        "zara": {
+            "display_name": "Capitaine Zara",
+            "edge_voice": "fr-FR-VivienneMultilingualNeural",
+            "edge_pitch": "+0Hz",
+            "edge_rate": "+2%",
+            "google_voice": "fr-FR-Neural2-C",
+            "google_pitch": 0.0,
+            "google_rate": 1.03,
+            "sapi_rate": 0,
+            "sapi_pitch_ratio": 1.00,
+            "droid_fx": False,
+        },
+        "brik2": {
+            "display_name": "BRIK-2 le Droïde",
+            "edge_voice": "fr-FR-EloiseNeural",
+            "edge_pitch": "+0Hz",
+            "edge_rate": "+4%",
+            "google_voice": "fr-FR-Neural2-A",
+            "google_pitch": 0.0,
+            "google_rate": 1.06,
+            "sapi_rate": 1,
+            "sapi_pitch_ratio": 1.08,
+            "droid_fx": True,
+        },
     },
-    "zara": {
-        "display_name": "Capitaine Zara",
-        "edge_voice": "fr-FR-DeniseNeural",
-        "edge_pitch": "+2Hz",      # Voix d'héroïne dynamique et chaleureuse
-        "edge_rate": "+5%",
-        "google_voice": "fr-FR-Neural2-C",
-        "google_pitch": 0.5,
-        "google_rate": 1.05,
-        "sapi_rate": 1,
-        "sapi_pitch_ratio": 1.02,
-        "droid_fx": False,
-    },
-    "brik2": {
-        "display_name": "BRIK-2 le Droïde",
-        "edge_voice": "fr-FR-EloiseNeural",
-        "edge_pitch": "+14Hz",     # Voix espiègle + effet DSP droïde bip-boup !
-        "edge_rate": "+10%",
-        "google_voice": "fr-FR-Neural2-D",
-        "google_pitch": 5.0,
-        "google_rate": 1.13,
-        "sapi_rate": 2,
-        "sapi_pitch_ratio": 1.16,
-        "droid_fx": True,
+    "classique_fr": {
+        "leo": {
+            "display_name": "Léo le Chevalier",
+            "edge_voice": "fr-FR-YvesNeural",
+            "edge_pitch": "+0Hz",
+            "edge_rate": "+0%",
+            "google_voice": "fr-FR-Neural2-B",
+            "google_pitch": 0.0,
+            "google_rate": 1.0,
+            "sapi_rate": 0,
+            "sapi_pitch_ratio": 0.94,
+            "droid_fx": False,
+        },
+        "zara": {
+            "display_name": "Capitaine Zara",
+            "edge_voice": "fr-FR-DeniseNeural",
+            "edge_pitch": "+0Hz",
+            "edge_rate": "+0%",
+            "google_voice": "fr-FR-Neural2-C",
+            "google_pitch": 0.0,
+            "google_rate": 1.0,
+            "sapi_rate": 0,
+            "sapi_pitch_ratio": 1.00,
+            "droid_fx": False,
+        },
+        "brik2": {
+            "display_name": "BRIK-2 le Droïde",
+            "edge_voice": "fr-BE-CharlineNeural",
+            "edge_pitch": "+0Hz",
+            "edge_rate": "+4%",
+            "google_voice": "fr-FR-Neural2-A",
+            "google_pitch": 0.0,
+            "google_rate": 1.04,
+            "sapi_rate": 1,
+            "sapi_pitch_ratio": 1.08,
+            "droid_fx": True,
+        },
     },
 }
+
+ACTIVE_VOICE_PRESET = os.environ.get("BRICKTALES_VOICE_PRESET", "naturel_hd")
+CHARACTER_VOICE_PROFILES: Dict[str, Dict[str, Any]] = {
+    k: dict(v) for k, v in VOICE_PRESETS.get(ACTIVE_VOICE_PRESET, VOICE_PRESETS["naturel_hd"]).items()
+}
+
+# Charge automatiquement story_engine/voice_profiles.json si présent (facilite le changement de voix sans coder !)
+_VOICE_PROFILES_JSON = Path(__file__).resolve().parent / "voice_profiles.json"
+if _VOICE_PROFILES_JSON.exists() and not os.environ.get("BRICKTALES_VOICE_PRESET"):
+    try:
+        _custom_profiles = json.loads(_VOICE_PROFILES_JSON.read_text(encoding="utf-8"))
+        for _cid in ("leo", "zara", "brik2"):
+            if isinstance(_custom_profiles.get(_cid), dict):
+                CHARACTER_VOICE_PROFILES[_cid].update(_custom_profiles[_cid])
+    except Exception:
+        pass
 
 # Filtrage de sécurité enfant strict (adapté de liaspeaking/core/filters.py pour aventures tout public)
 BANNED_CHILD_WORDS = (
@@ -136,21 +191,24 @@ def check_child_safe(text: str) -> Tuple[bool, Optional[str]]:
 
 # ── Effet DSP Droïde (Bip-Boup + légère modulation robotique claire) ──────────
 
-def _make_droid_chirp(sample_rate: int = 24000) -> np.ndarray:
-    """Synthétise un petit 'bip-boup' joyeux de droïde avant la réplique de BRIK-2."""
-    parts = []
-    notes = [(980.0, 1480.0, 0.085), (0.0, 0.0, 0.035), (1320.0, 860.0, 0.095), (0.0, 0.0, 0.05)]
+def _make_droid_chirp(sample_rate: int = 24000) -> array.array:
+    """Synthétise un petit 'bip-boup' doux et chaleureux avant la réplique naturelle de BRIK-2 (100 % stdlib)."""
+    out = array.array("h")
+    notes = [(660.0, 990.0, 0.08), (0.0, 0.0, 0.03), (880.0, 620.0, 0.09), (0.0, 0.0, 0.06)]
     for f0, f1, dur in notes:
         n = int(sample_rate * dur)
-        if f0 <= 0.0:
-            parts.append(np.zeros(n, dtype=np.float32))
-        else:
-            t = np.linspace(0.0, dur, n, endpoint=False, dtype=np.float32)
-            freq = np.linspace(f0, f1, n, dtype=np.float32)
-            phase = 2.0 * np.pi * np.cumsum(freq) / sample_rate
-            env = np.maximum(0.0, np.sin(np.pi * np.linspace(0.0, 1.0, n, dtype=np.float32))) ** 0.7
-            parts.append(0.28 * env * np.sin(phase))
-    return np.concatenate(parts)
+        if f0 <= 0.0 or n <= 1:
+            out.extend([0] * max(0, n))
+            continue
+        phase = 0.0
+        for i in range(n):
+            u = i / float(n - 1)
+            freq = f0 + (f1 - f0) * u
+            phase += 2.0 * math.pi * freq / sample_rate
+            env = 0.5 - 0.5 * math.cos(2.0 * math.pi * u)  # Fenêtre de Hann douce
+            sample = int(max(-32000.0, min(32000.0, 0.15 * env * math.sin(phase) * 32767.0)))
+            out.append(sample)
+    return out
 
 
 def apply_pitch_shift_wav(wav_bytes: bytes, ratio: float = 1.0) -> bytes:
@@ -164,25 +222,33 @@ def apply_pitch_shift_wav(wav_bytes: bytes, ratio: float = 1.0) -> bytes:
         raw = wf.readframes(wf.getnframes())
     if sw != 2 or not raw:
         return wav_bytes
-    pcm = np.frombuffer(raw, dtype=np.int16).astype(np.float32) / 32768.0
+    samples = array.array("h")
+    samples.frombytes(raw)
     if nch > 1:
-        pcm = pcm.reshape(-1, nch).mean(axis=1)
-    n_out = max(1, int(len(pcm) / ratio))
-    x_old = np.linspace(0.0, 1.0, len(pcm), dtype=np.float32)
-    x_new = np.linspace(0.0, 1.0, n_out, dtype=np.float32)
-    shifted = np.interp(x_new, x_old, pcm).astype(np.float32)
-    out_i16 = (np.clip(np.nan_to_num(shifted), -0.98, 0.98) * 32767.0).astype(np.int16)
+        samples = array.array("h", (sum(samples[i:i + nch]) // nch for i in range(0, len(samples) - nch + 1, nch)))
+    n_in = len(samples)
+    n_out = max(1, int(n_in / ratio))
+    out = array.array("h")
+    for j in range(n_out):
+        pos = j * ratio
+        idx = int(pos)
+        if idx >= n_in - 1:
+            out.append(samples[-1])
+        else:
+            frac = pos - idx
+            val = int(samples[idx] * (1.0 - frac) + samples[idx + 1] * frac)
+            out.append(max(-32767, min(32767, val)))
     buf = io.BytesIO()
     with wave.open(buf, "wb") as wf_out:
         wf_out.setnchannels(1)
         wf_out.setsampwidth(2)
         wf_out.setframerate(sr)
-        wf_out.writeframes(out_i16.tobytes())
+        wf_out.writeframes(out.tobytes())
     return buf.getvalue()
 
 
 def apply_droid_dsp_wav(wav_bytes: bytes) -> bytes:
-    """Ajoute le bip-boup + timbre robotique léger tout en gardant le français très clair."""
+    """Ajoute un bip-boup chaleureux devant la voix 100 % naturelle de BRIK-2 (sans modulation métallique)."""
     with wave.open(io.BytesIO(wav_bytes), "rb") as wf:
         sr = wf.getframerate()
         nch = wf.getnchannels()
@@ -192,24 +258,20 @@ def apply_droid_dsp_wav(wav_bytes: bytes) -> bytes:
     if sw != 2:
         return wav_bytes
 
-    pcm = np.frombuffer(raw, dtype=np.int16).astype(np.float32) / 32768.0
+    samples = array.array("h")
+    samples.frombytes(raw)
     if nch > 1:
-        pcm = pcm.reshape(-1, nch).mean(axis=1)
+        samples = array.array("h", (sum(samples[i:i + nch]) // nch for i in range(0, len(samples) - nch + 1, nch)))
 
-    t = np.arange(len(pcm), dtype=np.float32) / float(sr)
-    # Légère modulation en anneau (18% robotique + 82% voix claire)
-    carrier = np.sin(2.0 * np.pi * 165.0 * t)
-    robot = 0.82 * pcm + 0.18 * (pcm * carrier)
-    chirp = _make_droid_chirp(sr)
-    out = np.clip(np.nan_to_num(np.concatenate([chirp, robot])), -0.98, 0.98)
-    out_i16 = (out * 32767.0).astype(np.int16)
+    out = _make_droid_chirp(sr)
+    out.extend(samples)
 
     buf = io.BytesIO()
     with wave.open(buf, "wb") as wf_out:
         wf_out.setnchannels(1)
         wf_out.setsampwidth(2)
         wf_out.setframerate(sr)
-        wf_out.writeframes(out_i16.tobytes())
+        wf_out.writeframes(out.tobytes())
     return buf.getvalue()
 
 
@@ -223,46 +285,49 @@ def wav_duration_sec(wav_path: Path) -> float:
 
 # ── Synthèse Vocale (Google Cloud TTS -> Windows SAPI5 offline) ───────────────
 
-def _mp3_bytes_to_wav24k(mp3_bytes: bytes, target_sr: int = 24000) -> Optional[bytes]:
-    """Décode des octets MP3 en WAV PCM 16-bit mono 24 kHz via PyAV (sans besoin de ffmpeg.exe)."""
-    try:
-        import av  # type: ignore
-
-        container = av.open(io.BytesIO(mp3_bytes), format="mp3")
-        resampler = av.AudioResampler(format="s16", layout="mono", rate=target_sr)
-        chunks: List[bytes] = []
-        for frame in container.decode(audio=0):
-            for rf in resampler.resample(frame):
-                chunks.append(rf.to_ndarray().tobytes())
-        container.close()
-        pcm = b"".join(chunks)
-        if len(pcm) < 512:
-            return None
-        buf = io.BytesIO()
-        with wave.open(buf, "wb") as wf:
+def ensure_droid_chirp_wav() -> Path:
+    """Crée une seule fois le petit carillon chaleureux `brik2_chirp.wav` (100 % stdlib, ~12 Ko)."""
+    VOICE_CACHE_DIR.mkdir(parents=True, exist_ok=True)
+    p = VOICE_CACHE_DIR / "brik2_chirp.wav"
+    if not p.exists() or p.stat().st_size < 1024:
+        sr = 24000
+        chirp = _make_droid_chirp(sr)
+        with wave.open(str(p), "wb") as wf:
             wf.setnchannels(1)
             wf.setsampwidth(2)
-            wf.setframerate(target_sr)
-            wf.writeframes(pcm)
-        return buf.getvalue()
+            wf.setframerate(sr)
+            wf.writeframes(chirp.tobytes())
+    return p
+
+
+def _estimate_audio_duration(path: Path, text: str) -> float:
+    if path.suffix.lower() == ".wav":
+        return wav_duration_sec(path)
+    try:
+        return round(max(1.2, path.stat().st_size / 6000.0), 2)
     except Exception:
-        return None
+        return round(max(2.0, len(text) / 14.0), 2)
 
 
-def _tts_edge_neural(text: str, profile: Dict[str, Any]) -> Optional[bytes]:
-    """Synthèse neurale française Edge-TTS (comme liaspeaking/_tts_edge.py) -> WAV 24 kHz."""
-    if not (importlib.util.find_spec("edge_tts") and importlib.util.find_spec("av")):
+def _tts_edge_neural_mp3(text: str, profile: Dict[str, Any]) -> Optional[bytes]:
+    """Synthèse neurale HD Edge-TTS native MP3 (zéro PyAV/numpy, zéro ré-encodage, voix 100 % naturelle)."""
+    if not importlib.util.find_spec("edge_tts"):
         return None
     try:
         import edge_tts  # type: ignore
 
         async def _collect() -> bytes:
-            comm = edge_tts.Communicate(
-                text=text,
-                voice=profile["edge_voice"],
-                rate=profile.get("edge_rate", "+0%"),
-                pitch=profile.get("edge_pitch", "+0Hz"),
-            )
+            kwargs: Dict[str, Any] = {
+                "text": text,
+                "voice": profile["edge_voice"],
+            }
+            rate = profile.get("edge_rate", "+0%")
+            pitch = profile.get("edge_pitch", "+0Hz")
+            if rate and rate != "+0%":
+                kwargs["rate"] = rate
+            if pitch and pitch != "+0Hz":
+                kwargs["pitch"] = pitch
+            comm = edge_tts.Communicate(**kwargs)
             audio = bytearray()
             async for chunk in comm.stream():
                 if chunk.get("type") == "audio":
@@ -270,9 +335,7 @@ def _tts_edge_neural(text: str, profile: Dict[str, Any]) -> Optional[bytes]:
             return bytes(audio)
 
         mp3_bytes = asyncio.run(_collect())
-        if not mp3_bytes:
-            return None
-        return _mp3_bytes_to_wav24k(mp3_bytes, target_sr=24000)
+        return mp3_bytes if len(mp3_bytes) > 512 else None
     except Exception:
         return None
 
@@ -338,33 +401,47 @@ def synthesize_line(
     out_wav: Optional[Path] = None,
     force: bool = False,
 ) -> Dict[str, Any]:
-    """Synthétise une réplique française en fichier WAV 16-bit prêt pour Godot 4.7."""
+    """Synthétise une réplique française naturelle (MP3 HD natif pour Godot 4.7 ou WAV en repli)."""
     profile = CHARACTER_VOICE_PROFILES.get(speaker, CHARACTER_VOICE_PROFILES["leo"])
     VOICE_CACHE_DIR.mkdir(parents=True, exist_ok=True)
+    ensure_droid_chirp_wav()
 
     if out_wav is None:
-        h = hashlib.sha1(f"{speaker}|{text}".encode("utf-8")).hexdigest()[:12]
-        out_wav = VOICE_CACHE_DIR / "live" / f"{speaker}_{h}.wav"
-    out_wav.parent.mkdir(parents=True, exist_ok=True)
+        h = hashlib.sha1(f"{ACTIVE_VOICE_PRESET}|{speaker}|{text}".encode("utf-8")).hexdigest()[:12]
+        out_mp3 = VOICE_CACHE_DIR / "live" / f"{speaker}_{h}.mp3"
+        out_wav_path = VOICE_CACHE_DIR / "live" / f"{speaker}_{h}.wav"
+    else:
+        out_mp3 = out_wav.with_suffix(".mp3")
+        out_wav_path = out_wav.with_suffix(".wav")
+    out_mp3.parent.mkdir(parents=True, exist_ok=True)
 
-    if out_wav.exists() and out_wav.stat().st_size > 256 and not force:
-        return {
-            "ok": True,
-            "wav_path": str(out_wav),
-            "engine": "cache",
-            "duration_sec": wav_duration_sec(out_wav),
-            "speaker": speaker,
-        }
+    if not force:
+        if out_mp3.exists() and out_mp3.stat().st_size > 512:
+            return {
+                "ok": True,
+                "wav_path": str(out_mp3),
+                "engine": "cache_mp3",
+                "duration_sec": _estimate_audio_duration(out_mp3, text),
+                "speaker": speaker,
+            }
+        if out_wav_path.exists() and out_wav_path.stat().st_size > 512:
+            return {
+                "ok": True,
+                "wav_path": str(out_wav_path),
+                "engine": "cache_wav",
+                "duration_sec": wav_duration_sec(out_wav_path),
+                "speaker": speaker,
+            }
 
     keys = load_local_env_keys()
     engine_used = "none"
+    final_path = out_wav_path
 
-    # 1. Edge-TTS Neural FR (hérité de liaspeaking/_tts_edge.py : 3 vraies voix françaises distinctes, gratuit !)
-    wav_bytes = _tts_edge_neural(text, profile)
-    if wav_bytes:
-        if profile.get("droid_fx"):
-            wav_bytes = apply_droid_dsp_wav(wav_bytes)
-        out_wav.write_bytes(wav_bytes)
+    # 1. Edge-TTS Neural HD FR en MP3 natif (Remy HD / Vivienne HD / Eloise — zéro effet métallique !)
+    mp3_bytes = _tts_edge_neural_mp3(text, profile)
+    if mp3_bytes:
+        out_mp3.write_bytes(mp3_bytes)
+        final_path = out_mp3
         engine_used = f"edge_tts:{profile['edge_voice']}"
 
     # 2. Google Cloud TTS (Neural2 / WaveNet si clé Cloud TTS autorisée)
@@ -375,17 +452,19 @@ def synthesize_line(
             if wav_bytes:
                 if profile.get("droid_fx"):
                     wav_bytes = apply_droid_dsp_wav(wav_bytes)
-                out_wav.write_bytes(wav_bytes)
+                out_wav_path.write_bytes(wav_bytes)
+                final_path = out_wav_path
                 engine_used = f"google_tts:{profile['google_voice']}"
 
-    # 3. Repli Windows SAPI5 (100 % hors-ligne + DSP timbre/droïde pour distinguer les 3 personnages)
+    # 3. Repli Windows SAPI5 (100 % hors-ligne + DSP timbre/bip-boup doux)
     if engine_used == "none":
-        if _tts_windows_sapi(text, out_wav, rate=int(profile.get("sapi_rate", 1))):
-            raw_wav = out_wav.read_bytes()
+        if _tts_windows_sapi(text, out_wav_path, rate=int(profile.get("sapi_rate", 0))):
+            raw_wav = out_wav_path.read_bytes()
             raw_wav = apply_pitch_shift_wav(raw_wav, float(profile.get("sapi_pitch_ratio", 1.0)))
             if profile.get("droid_fx"):
                 raw_wav = apply_droid_dsp_wav(raw_wav)
-            out_wav.write_bytes(raw_wav)
+            out_wav_path.write_bytes(raw_wav)
+            final_path = out_wav_path
             engine_used = "windows_sapi_fr_dsp"
 
     if engine_used == "none":
@@ -393,9 +472,9 @@ def synthesize_line(
 
     return {
         "ok": True,
-        "wav_path": str(out_wav),
+        "wav_path": str(final_path),
         "engine": engine_used,
-        "duration_sec": wav_duration_sec(out_wav),
+        "duration_sec": _estimate_audio_duration(final_path, text),
         "speaker": speaker,
     }
 
@@ -450,7 +529,8 @@ def detect_available_engines() -> Dict[str, Any]:
     chosen_ollama = next((m for m in PREFERRED_OLLAMA_MODELS if m in ollama_models), ollama_models[0] if ollama_models else None)
     return {
         "child_safety_filter": True,
-        "edge_tts_ready": bool(importlib.util.find_spec("edge_tts") and importlib.util.find_spec("av")),
+        "voice_preset": ACTIVE_VOICE_PRESET,
+        "edge_tts_ready": bool(importlib.util.find_spec("edge_tts")),
         "google_tts_ready": bool(keys.get("GOOGLE_TTS_API_KEY") or keys.get("GOOGLE_API_KEY")),
         "windows_sapi_ready": os.name == "nt",
         "ollama_ready": bool(chosen_ollama),
@@ -611,7 +691,8 @@ def _sanitize_generated_story(raw_story: Dict[str, Any]) -> Dict[str, Any]:
         "idle", "guard", "walk", "run", "talk_bounce", "slash_diag_120", "slash_right",
         "slash_left", "overhead_strike", "block", "clash_lock", "jump_flip",
         "force_lift", "force_throw", "spin_attack", "dodge_back", "knockback",
-        "bow", "cheer", "droid_spin",
+        "bow", "cheer", "droid_spin", "hero_super_pose", "pirate_flourish",
+        "engineer_build", "mine_swing", "super_genial_dance",
     }
     clean_shots = []
     for idx, s in enumerate(raw_story.get("shots", [])[:6], start=1):
@@ -695,6 +776,17 @@ def generate_voiced_story(prompt: str, mode: str = "auto", synthesize: bool = Tr
 
     story = _sanitize_generated_story(story_raw)
 
+    # Associe automatiquement la meilleure scène (parmi 10) et le casting (parmi 100 personnages)
+    try:
+        from story_engine.catalog_resolver import resolve_voice_prompt
+
+        resolved = resolve_voice_prompt(prompt, max_chars=3)
+        story["scene_id"] = resolved["scene"]["id"]
+        story["scene_name"] = resolved["scene"]["name"]
+        story["resolved_characters"] = resolved["characters"]
+    except Exception:
+        story["scene_id"] = "galaxie_hangar"
+
     tts_engines = set()
     if synthesize:
         for shot in story["shots"]:
@@ -713,7 +805,11 @@ def generate_voiced_story(prompt: str, mode: str = "auto", synthesize: bool = Tr
     }
 
 
-def prerender_story_voices(story_json_path: Path, out_subdir: str = "duel_3min") -> List[Dict[str, Any]]:
+def prerender_story_voices(
+    story_json_path: Path,
+    out_subdir: str = "duel_3min",
+    force: bool = False,
+) -> List[Dict[str, Any]]:
     """Pré-génère tous les fichiers WAV français pour une lecture instantanée à 0 ms dans Godot."""
     data = json.loads(story_json_path.read_text(encoding="utf-8"))
     out_dir = VOICE_CACHE_DIR / out_subdir
@@ -722,11 +818,11 @@ def prerender_story_voices(story_json_path: Path, out_subdir: str = "duel_3min")
     for shot in data.get("shots", []):
         sid = int(shot["id"])
         wav_path = out_dir / f"shot_{sid:02d}.wav"
-        res = synthesize_line(shot["speaker"], shot["dialogue"], out_wav=wav_path)
+        res = synthesize_line(shot["speaker"], shot["dialogue"], out_wav=wav_path, force=force)
         res["shot_id"] = sid
         results.append(res)
         print(
-            f"[VOICE {sid:02d}] {shot['speaker']:5s} -> {res.get('engine', 'err'):28s} "
+            f"[VOICE {sid:02d}] {shot['speaker']:5s} -> {res.get('engine', 'err'):36s} "
             f"({res.get('duration_sec', 0):.2f}s) | {shot['dialogue'][:48]}"
         )
     return results

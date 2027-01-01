@@ -20,6 +20,15 @@ const SLASH_ARC_SHADER := preload("res://shaders/saber_slash_arc.gdshader")
 @export var accent_color: Color = Color("#F5C724")
 @export var saber_color: Color = Color("#1498FF")
 
+var legs_color: Color = Color("#18325E")
+var head_style: String = ""
+var torso_style: String = ""
+var hat_style: String = ""
+var hat_color: Color = Color("#4E2D15")
+var weapon_type: String = ""
+var cape_color_hex: String = ""
+var character_cfg: Dictionary = {}
+
 var body_root: Node3D
 var torso_pivot: Node3D
 var head_pivot: Node3D
@@ -70,12 +79,29 @@ var _sp_cape: SpringDyn
 
 
 func setup(cfg: Dictionary) -> void:
+	character_cfg = cfg.duplicate(true)
 	char_id = str(cfg.get("id", char_id))
 	display_name = str(cfg.get("name", display_name))
 	archetype = str(cfg.get("archetype", archetype))
 	primary_color = Color(str(cfg.get("primary_color", "#1252C4")))
 	accent_color = Color(str(cfg.get("accent_color", "#F5C724")))
 	saber_color = Color(str(cfg.get("saber_color", "#1498FF")))
+	if cfg.has("legs_color"):
+		legs_color = Color(str(cfg.get("legs_color")))
+	else:
+		legs_color = Color("#161922") if archetype == "captain" else Color("#18325E")
+	head_style = str(cfg.get("head_style", "zara" if archetype == "captain" else "leo"))
+	torso_style = str(cfg.get("torso_style", "zara" if archetype == "captain" else "leo"))
+	hat_style = str(cfg.get("hat", "helmet_visor" if archetype == "captain" else "hair_leo"))
+	hat_color = Color(str(cfg.get("hat_color", "#14171F" if archetype == "captain" else "#4E2D15")))
+	if cfg.has("weapon"):
+		weapon_type = str(cfg.get("weapon", "none"))
+	else:
+		weapon_type = "saber" if saber_color.get_luminance() > 0.04 else "none"
+	if cfg.has("cape_color"):
+		cape_color_hex = str(cfg.get("cape_color", ""))
+	else:
+		cape_color_hex = "#A81420" if archetype == "captain" else ""
 	_init_springs()
 	_rebuild_mesh()
 
@@ -88,14 +114,15 @@ func _ready() -> void:
 
 
 func _init_springs() -> void:
-	_sp_body_y = SpringDyn.new(6.2, 0.86, 0.35, Vector3.ZERO)
-	_sp_torso  = SpringDyn.new(5.6, 0.82, 0.45, Vector3.ZERO)
-	_sp_head   = SpringDyn.new(6.0, 0.88, 0.25, Vector3.ZERO)
-	_sp_legs   = SpringDyn.new(6.4, 0.84, 0.35, Vector3.ZERO)
-	_sp_larm   = SpringDyn.new(5.8, 0.80, 0.45, Vector3(0.08, 0.0, -0.08))
-	_sp_rarm   = SpringDyn.new(6.8, 0.78, 0.65, Vector3(0.18, 0.0, 0.08))
-	_sp_rhand  = SpringDyn.new(7.4, 0.76, 0.70, Vector3.ZERO)
-	_sp_cape   = SpringDyn.new(3.2, 0.62, 0.20, Vector3(-0.18, 0.0, 0.0))
+	# Amortissement quasi-critique (zeta 0.90-0.95) : transitions très fines sans micro-rebonds ni saccades
+	_sp_body_y = SpringDyn.new(5.4, 0.94, 0.20, Vector3.ZERO)
+	_sp_torso  = SpringDyn.new(5.0, 0.92, 0.28, Vector3.ZERO)
+	_sp_head   = SpringDyn.new(5.4, 0.94, 0.18, Vector3.ZERO)
+	_sp_legs   = SpringDyn.new(5.8, 0.92, 0.22, Vector3.ZERO)
+	_sp_larm   = SpringDyn.new(5.2, 0.90, 0.28, Vector3(0.08, 0.0, -0.08))
+	_sp_rarm   = SpringDyn.new(6.2, 0.88, 0.42, Vector3(0.18, 0.0, 0.08))
+	_sp_rhand  = SpringDyn.new(6.8, 0.86, 0.45, Vector3.ZERO)
+	_sp_cape   = SpringDyn.new(3.0, 0.72, 0.16, Vector3(-0.18, 0.0, 0.0))
 
 
 func _rebuild_mesh() -> void:
@@ -156,30 +183,53 @@ func _build_slash_arc_120_mesh() -> ArrayMesh:
 
 
 func _build_ldraw_minifig() -> void:
-	var leg_color := Color("#161922") if archetype == "captain" else Color("#18325E")
-	var hip_color := Color("#11131A") if archetype == "captain" else Color("#1F427D")
+	var leg_color := legs_color
+	var hip_color := leg_color.darkened(0.15)
 	var head_yellow := Color("#F7CA24")
 	var hand_color := Color("#14171F") if archetype == "captain" else head_yellow
+	if head_style == "cube":
+		head_yellow = Color("#F2C298")
+		hand_color = head_yellow
 
 	var hips := LDrawLoader.create_mesh_instance("res://artifacts/meshes/minifig_hips.obj", hip_color, 0.04, 0.12)
 	hips.position = Vector3(0.0, 0.80, 0.0)
 	body_root.add_child(hips)
 
+	# Bouchon interne d'étanchéité taille/bassin : évite de voir le dessous creux du torse lors des torsions !
+	var waist_plug := MeshInstance3D.new()
+	var waist_box := BoxMesh.new()
+	waist_box.size = Vector3(0.56, 0.16, 0.28)
+	waist_plug.mesh = waist_box
+	waist_plug.material_override = BrickMat.abs_plastic(hip_color, 0.04, 0.14)
+	waist_plug.position = Vector3(0.0, 0.78, 0.0)
+	body_root.add_child(waist_plug)
+
 	right_leg_pivot = Node3D.new()
 	right_leg_pivot.position = Vector3(0.20, 0.56, 0.0)
 	body_root.add_child(right_leg_pivot)
 	right_leg_pivot.add_child(LDrawLoader.create_mesh_instance("res://artifacts/meshes/minifig_leg_right.obj", leg_color, 0.03, 0.12))
+	_add_foot_sole_seal(right_leg_pivot, leg_color)
 
 	left_leg_pivot = Node3D.new()
 	left_leg_pivot.position = Vector3(-0.20, 0.56, 0.0)
 	body_root.add_child(left_leg_pivot)
 	left_leg_pivot.add_child(LDrawLoader.create_mesh_instance("res://artifacts/meshes/minifig_leg_left.obj", leg_color, 0.03, 0.12))
+	_add_foot_sole_seal(left_leg_pivot, leg_color)
 
 	torso_pivot = Node3D.new()
 	torso_pivot.position = Vector3(0.0, 0.80, 0.0)
 	body_root.add_child(torso_pivot)
 
-	var torso_path := "res://artifacts/meshes/minifig_torso_zara.obj" if archetype == "captain" else "res://artifacts/meshes/minifig_torso_leo.obj"
+	var torso_map := {
+		"leo": "res://artifacts/meshes/minifig_torso_leo.obj",
+		"zara": "res://artifacts/meshes/minifig_torso_zara.obj",
+		"pirate": "res://artifacts/meshes/minifig_torso_pirate.obj",
+		"eng": "res://artifacts/meshes/minifig_torso_eng.obj",
+		"hero": "res://artifacts/meshes/minifig_torso_hero.obj",
+		"knight": "res://artifacts/meshes/minifig_torso_knight.obj",
+		"plain": "res://artifacts/meshes/minifig_torso_plain.obj",
+	}
+	var torso_path: String = str(torso_map.get(torso_style, "res://artifacts/meshes/minifig_torso_leo.obj"))
 	torso_pivot.add_child(LDrawLoader.create_mesh_instance(torso_path, primary_color, 0.04, 0.11))
 
 	# Arc laser diagonal 120° ancré sur body_root pour garder un plan de coupe propre dans l'espace du personnage
@@ -187,7 +237,8 @@ func _build_ldraw_minifig() -> void:
 	slash_arc_mesh.mesh = _build_slash_arc_120_mesh()
 	slash_arc_mat = ShaderMaterial.new()
 	slash_arc_mat.shader = SLASH_ARC_SHADER
-	slash_arc_mat.set_shader_parameter("arc_color", saber_color)
+	var arc_col := saber_color if saber_color.get_luminance() > 0.04 else accent_color
+	slash_arc_mat.set_shader_parameter("arc_color", arc_col)
 	slash_arc_mat.set_shader_parameter("arc_alpha", 0.0)
 	slash_arc_mat.set_shader_parameter("arc_progress", 0.0)
 	slash_arc_mat.set_shader_parameter("arc_tail_length", 0.65)
@@ -201,13 +252,59 @@ func _build_ldraw_minifig() -> void:
 	head_pivot.position = Vector3(0.0, 0.66, 0.0)
 	torso_pivot.add_child(head_pivot)
 
-	var head_path := "res://artifacts/meshes/minifig_head_zara.obj" if archetype == "captain" else "res://artifacts/meshes/minifig_head_leo.obj"
-	head_pivot.add_child(LDrawLoader.create_mesh_instance(head_path, head_yellow, 0.02, 0.11))
+	var head_map := {
+		"leo": "res://artifacts/meshes/minifig_head_leo.obj",
+		"zara": "res://artifacts/meshes/minifig_head_zara.obj",
+		"smile": "res://artifacts/meshes/minifig_head_smile.obj",
+		"shades": "res://artifacts/meshes/minifig_head_shades.obj",
+		"cube": "res://artifacts/meshes/minifig_head_cube.obj",
+	}
+	var head_path: String = str(head_map.get(head_style, "res://artifacts/meshes/minifig_head_leo.obj"))
+	var head_mi := LDrawLoader.create_mesh_instance(head_path, head_yellow, 0.02, 0.11)
+	if head_style == "cube":
+		head_mi.position = Vector3(0.0, 0.18, 0.0)
+		# Yeux cubiques façon briques sur la tête cuboïde LDraw 19729.dat
+		for ex in [-0.11, 0.11]:
+			var eye_b := MeshInstance3D.new()
+			var eb := BoxMesh.new()
+			eb.size = Vector3(0.09, 0.07, 0.03)
+			eye_b.mesh = eb
+			eye_b.material_override = BrickMat.abs_plastic(Color("#1A2234"), 0.02, 0.15)
+			eye_b.position = Vector3(ex, 0.34, -0.305)
+			head_pivot.add_child(eye_b)
+	head_pivot.add_child(head_mi)
 
-	if archetype == "captain":
-		head_pivot.add_child(LDrawLoader.create_mesh_instance("res://artifacts/meshes/minifig_helmet.obj", Color("#14171F"), 0.18, 0.09))
-		head_pivot.add_child(LDrawLoader.create_mesh_instance("res://artifacts/meshes/minifig_visor.obj", Color("#A8142A"), 0.22, 0.05, 0.65))
+	# Coiffures, casques & chapeaux officiels LDraw (13 styles pour les 6 univers !)
+	match hat_style:
+		"helmet_visor":
+			head_pivot.add_child(LDrawLoader.create_mesh_instance("res://artifacts/meshes/minifig_helmet.obj", hat_color, 0.18, 0.09))
+			head_pivot.add_child(LDrawLoader.create_mesh_instance("res://artifacts/meshes/minifig_visor.obj", accent_color, 0.22, 0.05, 0.45))
+		"helmet":
+			head_pivot.add_child(LDrawLoader.create_mesh_instance("res://artifacts/meshes/minifig_helmet.obj", hat_color, 0.18, 0.09))
+		"pirate":
+			head_pivot.add_child(LDrawLoader.create_mesh_instance("res://artifacts/meshes/hat_pirate.obj", hat_color, 0.04, 0.15))
+		"hardhat":
+			head_pivot.add_child(LDrawLoader.create_mesh_instance("res://artifacts/meshes/hat_hardhat.obj", hat_color, 0.05, 0.11))
+		"wizard":
+			head_pivot.add_child(LDrawLoader.create_mesh_instance("res://artifacts/meshes/hat_wizard.obj", hat_color, 0.03, 0.16))
+		"chef":
+			head_pivot.add_child(LDrawLoader.create_mesh_instance("res://artifacts/meshes/hat_chef.obj", hat_color, 0.02, 0.18))
+		"police":
+			head_pivot.add_child(LDrawLoader.create_mesh_instance("res://artifacts/meshes/hat_police.obj", hat_color, 0.06, 0.12))
+		"crown":
+			head_pivot.add_child(LDrawLoader.create_mesh_instance("res://artifacts/meshes/hat_crown.obj", hat_color, 0.55, 0.10))
+		"knight_helm":
+			head_pivot.add_child(LDrawLoader.create_mesh_instance("res://artifacts/meshes/hat_knight.obj", hat_color, 0.45, 0.12))
+		"hair_male":
+			head_pivot.add_child(LDrawLoader.create_mesh_instance("res://artifacts/meshes/hair_male.obj", hat_color, 0.02, 0.16))
+		"hair_female":
+			head_pivot.add_child(LDrawLoader.create_mesh_instance("res://artifacts/meshes/hair_female.obj", hat_color, 0.02, 0.16))
+		"hair_leo":
+			head_pivot.add_child(LDrawLoader.create_mesh_instance("res://artifacts/meshes/minifig_hair_leo.obj", hat_color, 0.02, 0.16))
+		_:
+			pass
 
+	if not cape_color_hex.is_empty():
 		cape_pivot = Node3D.new()
 		cape_pivot.position = Vector3(0.0, 0.65, 0.21)
 		torso_pivot.add_child(cape_pivot)
@@ -215,13 +312,11 @@ func _build_ldraw_minifig() -> void:
 		var cape_box := BoxMesh.new()
 		cape_box.size = Vector3(0.76, 1.04, 0.03)
 		cape_panel.mesh = cape_box
-		cape_panel.material_override = BrickMat.abs_plastic(Color("#A81420"), 0.01, 0.40, 0.0, 0.18)
+		cape_panel.material_override = BrickMat.abs_plastic(Color(cape_color_hex), 0.01, 0.40, 0.0, 0.18)
 		cape_panel.position = Vector3(0.0, -0.52, 0.02)
 		cape_pivot.add_child(cape_panel)
-	else:
-		head_pivot.add_child(LDrawLoader.create_mesh_instance("res://artifacts/meshes/minifig_hair_leo.obj", Color("#4E2D15"), 0.02, 0.16))
 
-	# Bras Gauche + Main + Pouvoir de la Force
+	# Bras Gauche + Main + Pouvoir de la Force / Bouclier
 	left_arm_mount = Node3D.new()
 	left_arm_mount.position = Vector3(-0.311, 0.460, 0.0)
 	left_arm_mount.rotation_degrees = Vector3(0.0, 0.0, -9.782)
@@ -237,12 +332,19 @@ func _build_ldraw_minifig() -> void:
 	left_arm_pivot.add_child(left_hand_pivot)
 	left_hand_pivot.add_child(LDrawLoader.create_mesh_instance("res://artifacts/meshes/minifig_hand.obj", hand_color, 0.02, 0.11))
 
+	if weapon_type == "shield":
+		var sh := LDrawLoader.create_mesh_instance("res://artifacts/meshes/tool_shield.obj", accent_color, 0.25, 0.12)
+		sh.position = Vector3(0.0, 0.10, -0.22)
+		sh.rotation_degrees = Vector3(45.0, 180.0, 0.0)
+		left_hand_pivot.add_child(sh)
+
 	force_hand_marker = Marker3D.new()
 	force_hand_marker.position = Vector3(0.0, 0.0, -0.22)
 	left_hand_pivot.add_child(force_hand_marker)
 
+	var beam_col := saber_color if saber_color.get_luminance() > 0.04 else accent_color
 	force_hand_light = OmniLight3D.new()
-	force_hand_light.light_color = saber_color
+	force_hand_light.light_color = beam_col
 	force_hand_light.light_energy = 0.0
 	force_hand_light.omni_range = 3.2
 	force_hand_marker.add_child(force_hand_light)
@@ -254,11 +356,11 @@ func _build_ldraw_minifig() -> void:
 	beam_cyl.height = 1.0
 	beam_cyl.radial_segments = 12
 	force_beam_mesh.mesh = beam_cyl
-	force_beam_mesh.material_override = BrickMat.plasma_glow(saber_color, 4.8)
+	force_beam_mesh.material_override = BrickMat.plasma_glow(beam_col, 4.8)
 	force_beam_mesh.visible = false
 	add_child(force_beam_mesh)
 
-	# Bras Droit + Main + Sabre LED Polycarbonate LDraw
+	# Bras Droit + Main + Arme / Outil thématique LDraw (Sabre LED, Sabre pirate, Pioche, Clé, Épée, Guitare)
 	right_arm_mount = Node3D.new()
 	right_arm_mount.position = Vector3(0.311, 0.460, 0.0)
 	right_arm_mount.rotation_degrees = Vector3(0.0, 0.0, 9.782)
@@ -274,11 +376,11 @@ func _build_ldraw_minifig() -> void:
 	right_arm_pivot.add_child(right_hand_pivot)
 	right_hand_pivot.add_child(LDrawLoader.create_mesh_instance("res://artifacts/meshes/minifig_hand.obj", hand_color, 0.02, 0.11))
 
-	if saber_color.get_luminance() > 0.04:
-		var grip := Node3D.new()
-		grip.position = Vector3(0.0, 0.016, -0.198)
-		right_hand_pivot.add_child(grip)
+	var grip := Node3D.new()
+	grip.position = Vector3(0.0, 0.016, -0.198)
+	right_hand_pivot.add_child(grip)
 
+	if weapon_type == "saber" and saber_color.get_luminance() > 0.04:
 		var hilt := LDrawLoader.create_mesh_instance("res://artifacts/meshes/lightsaber_hilt.obj", Color("#D8E0EA"), 0.92, 0.11)
 		hilt.rotation_degrees = Vector3(180.0, 0.0, 0.0)
 		grip.add_child(hilt)
@@ -312,6 +414,36 @@ func _build_ldraw_minifig() -> void:
 		saber_light.omni_attenuation = 1.35
 		saber_light.position = Vector3(0.0, 0.90, 0.0)
 		blade_pivot.add_child(saber_light)
+	elif weapon_type == "cutlass":
+		var cut := LDrawLoader.create_mesh_instance("res://artifacts/meshes/tool_cutlass.obj", Color("#D8E2EC"), 0.85, 0.14)
+		grip.add_child(cut)
+	elif weapon_type == "wrench":
+		var wr := LDrawLoader.create_mesh_instance("res://artifacts/meshes/tool_wrench.obj", Color("#B8C4D4"), 0.80, 0.16)
+		wr.position = Vector3(0.0, 0.20, 0.0)
+		grip.add_child(wr)
+	elif weapon_type == "pickaxe":
+		var pk := LDrawLoader.create_mesh_instance("res://artifacts/meshes/tool_pickaxe.obj", Color("#38BDF8"), 0.35, 0.14)
+		pk.position = Vector3(0.0, 0.25, 0.0)
+		grip.add_child(pk)
+	elif weapon_type == "sword":
+		var sw := LDrawLoader.create_mesh_instance("res://artifacts/meshes/tool_sword.obj", Color("#DDE6F0"), 0.88, 0.12)
+		grip.add_child(sw)
+	elif weapon_type == "guitar":
+		var gt := LDrawLoader.create_mesh_instance("res://artifacts/meshes/tool_guitar.obj", accent_color, 0.12, 0.10)
+		gt.position = Vector3(0.0, 0.10, -0.05)
+		gt.rotation_degrees = Vector3(0.0, 90.0, -25.0)
+		grip.add_child(gt)
+
+
+func _add_foot_sole_seal(leg_pivot: Node3D, col: Color) -> void:
+	# Ferme proprement le dessous creux du pied LDraw pour les plans en contre-plongée et sauts
+	var sole := MeshInstance3D.new()
+	var sbox := BoxMesh.new()
+	sbox.size = Vector3(0.27, 0.04, 0.34)
+	sole.mesh = sbox
+	sole.material_override = BrickMat.abs_plastic(col, 0.03, 0.15)
+	sole.position = Vector3(0.0, -0.53, -0.04)
+	leg_pivot.add_child(sole)
 
 
 func _build_ldraw_droid() -> void:
@@ -403,13 +535,21 @@ func update_animation(delta: float) -> void:
 		target_pose = Actions.blend_poses(prev_pose, cur_pose, transition_t)
 
 	# 2. Dynamique physique du 2e ordre sur chaque articulation (inertie + amortissement naturel)
-	body_root.position.y = _sp_body_y.step_float(delta, float(target_pose["body_y"]))
+	var smoothed_y := _sp_body_y.step_float(delta, float(target_pose["body_y"]))
+	# Empêche les pieds de passer sous le pont lors d'un salto ou d'une transition rapide
+	var flip_lift := absf(sin(body_root.rotation.x)) * 0.55 if current_action == "jump_flip" else 0.0
+	body_root.position.y = maxf(0.0, smoothed_y + flip_lift)
 
 	if current_action == "spin_attack" or current_action == "jump_flip":
-		body_root.rotation = target_pose["body_rot"]
+		var rk_act := clampf(delta * 16.0, 0.0, 1.0)
+		body_root.rotation = Vector3(
+			lerp_angle(body_root.rotation.x, target_pose["body_rot"].x, rk_act),
+			lerp_angle(body_root.rotation.y, target_pose["body_rot"].y, rk_act),
+			lerp_angle(body_root.rotation.z, target_pose["body_rot"].z, rk_act)
+		)
 	else:
 		# Déroulement fluide par plus court chemin angulaire (zéro saut d'angle après un salto/spin !)
-		var rk := clampf(delta * 12.0, 0.0, 1.0)
+		var rk := clampf(delta * 9.5, 0.0, 1.0)
 		body_root.rotation = Vector3(
 			lerp_angle(body_root.rotation.x, target_pose["body_rot"].x, rk),
 			lerp_angle(body_root.rotation.y, target_pose["body_rot"].y, rk),

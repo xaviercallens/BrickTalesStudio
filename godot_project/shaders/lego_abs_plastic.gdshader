@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode blend_mix, depth_draw_opaque, cull_back, diffuse_burley, specular_schlick_ggx;
+render_mode blend_mix, depth_draw_opaque, cull_disabled, diffuse_burley, specular_schlick_ggx;
 
 // Modèle physique plastique ABS injecté (IOR ~1.54, F0 ~0.045, vernis clearcoat)
 uniform vec4 albedo_color : source_color = vec4(0.16, 0.44, 0.86, 1.0);
@@ -64,9 +64,9 @@ void fragment() {
 
 	ALBEDO = clamp(plastic_col, 0.0, 1.0);
 	METALLIC = metallic_amount;
-	SPECULAR = 0.56;
-	ROUGHNESS = clamp(roughness_base + micro * micro_grain_strength, 0.04, 0.55);
-	CLEARCOAT = clearcoat_amount;
-	CLEARCOAT_ROUGHNESS = clamp(clearcoat_roughness + micro * 0.025, 0.02, 0.28);
+	SPECULAR = 0.44;
+	ROUGHNESS = clamp(roughness_base + 0.08 + micro * micro_grain_strength, 0.14, 0.58);
+	CLEARCOAT = clearcoat_amount * 0.34;
+	CLEARCOAT_ROUGHNESS = clamp(clearcoat_roughness + 0.14 + micro * 0.025, 0.14, 0.36);
 	EMISSION = emission_color.rgb * emission_energy;
 }
