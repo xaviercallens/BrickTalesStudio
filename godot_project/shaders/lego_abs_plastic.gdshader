@@ -1,15 +1,17 @@
 shader_type spatial;
 render_mode blend_mix, depth_draw_opaque, cull_back, diffuse_burley, specular_schlick_ggx;
 
+// Modèle physique plastique ABS injecté (IOR ~1.54, F0 ~0.045, vernis clearcoat)
 uniform vec4 albedo_color : source_color = vec4(0.16, 0.44, 0.86, 1.0);
-uniform float metallic_amount : hint_range(0.0, 1.0) = 0.04;
-uniform float roughness_base : hint_range(0.04, 0.6) = 0.16;
-uniform float clearcoat_amount : hint_range(0.0, 1.0) = 0.88;
-uniform float clearcoat_roughness : hint_range(0.02, 0.35) = 0.08;
-uniform float micro_grain_strength : hint_range(0.0, 0.15) = 0.045;
-uniform float rim_sheen : hint_range(0.0, 0.4) = 0.12;
+uniform float metallic_amount : hint_range(0.0, 1.0) = 0.02;
+uniform float roughness_base : hint_range(0.04, 0.65) = 0.13;
+uniform float clearcoat_amount : hint_range(0.0, 1.0) = 0.92;
+uniform float clearcoat_roughness : hint_range(0.02, 0.35) = 0.06;
+uniform float micro_grain_strength : hint_range(0.0, 0.12) = 0.032;
+uniform float rim_sheen : hint_range(0.0, 0.35) = 0.10;
+uniform float sss_warmth : hint_range(0.0, 0.25) = 0.06;
 uniform vec4 emission_color : source_color = vec4(0.0, 0.0, 0.0, 1.0);
-uniform float emission_energy : hint_range(0.0, 12.0) = 0.0;
+uniform float emission_energy : hint_range(0.0, 14.0) = 0.0;
 
 varying vec3 v_world_pos;
 
@@ -48,19 +50,23 @@ void vertex() {
 }
 
 void fragment() {
-	// Micro-imperfections du plastique ABS injecté (très légères variations de rugosité)
-	float smudge = value_noise(v_world_pos * 11.0);
-	float fine_grain = value_noise(v_world_pos * 48.0);
+	// Micro-imperfections réalistes du moulage ABS (très subtiles)
+	float smudge = value_noise(v_world_pos * 14.0);
+	float fine_grain = value_noise(v_world_pos * 56.0);
 	float micro = (smudge * 0.65 + fine_grain * 0.35) - 0.5;
 
-	float fresnel = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
-	vec3 plastic_col = albedo_color.rgb + vec3(fresnel * rim_sheen);
+	float ndotv = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
+	float fresnel = pow(1.0 - ndotv, 4.0);
+
+	// Subtile chaleur de translucidité ABS sur les bords rasants
+	vec3 warm_rim = mix(vec3(1.0), albedo_color.rgb * 1.25, 0.55);
+	vec3 plastic_col = albedo_color.rgb + warm_rim * (fresnel * rim_sheen) + albedo_color.rgb * (fresnel * sss_warmth);
 
 	ALBEDO = clamp(plastic_col, 0.0, 1.0);
 	METALLIC = metallic_amount;
-	SPECULAR = 0.62;
-	ROUGHNESS = clamp(roughness_base + micro * micro_grain_strength, 0.05, 0.55);
+	SPECULAR = 0.56;
+	ROUGHNESS = clamp(roughness_base + micro * micro_grain_strength, 0.04, 0.55);
 	CLEARCOAT = clearcoat_amount;
-	CLEARCOAT_ROUGHNESS = clamp(clearcoat_roughness + micro * 0.03, 0.02, 0.30);
+	CLEARCOAT_ROUGHNESS = clamp(clearcoat_roughness + micro * 0.025, 0.02, 0.28);
 	EMISSION = emission_color.rgb * emission_energy;
 }

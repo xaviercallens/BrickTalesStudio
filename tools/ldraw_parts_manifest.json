@@ -1,0 +1,33 @@
+{
+  "output_dir": "godot_project/artifacts/meshes",
+  "scale": 0.02,
+  "parts": [
+    { "name": "minifig_hips",       "part": "3815.dat",     "pivot_ldu": [0.0, 0.0, 0.0] },
+    { "name": "minifig_leg_right",  "part": "3816.dat",     "pivot_ldu": [-10.0, 0.0, 0.0] },
+    { "name": "minifig_leg_left",   "part": "3817.dat",     "pivot_ldu": [10.0, 0.0, 0.0] },
+    { "name": "minifig_torso_leo",  "part": "973p5b.dat",   "pivot_ldu": [0.0, 32.0, 0.0] },
+    { "name": "minifig_torso_zara", "part": "973p6a.dat",   "pivot_ldu": [0.0, 32.0, 0.0] },
+    { "name": "minifig_torso_plain","part": "973.dat",      "pivot_ldu": [0.0, 32.0, 0.0] },
+    { "name": "minifig_arm_right",  "part": "3818.dat",     "pivot_ldu": [0.0, 0.0, 0.0] },
+    { "name": "minifig_arm_left",   "part": "3819.dat",     "pivot_ldu": [0.0, 0.0, 0.0] },
+    { "name": "minifig_hand",       "part": "3820.dat",     "pivot_ldu": [0.0, 0.0, 0.0] },
+    { "name": "minifig_head_leo",   "part": "3626bp05.dat", "pivot_ldu": [0.0, 24.0, 0.0], "crease_deg": 55.0 },
+    { "name": "minifig_head_zara",  "part": "3626bp09.dat", "pivot_ldu": [0.0, 24.0, 0.0], "crease_deg": 55.0 },
+    { "name": "minifig_hair_leo",   "part": "40233.dat",    "pivot_ldu": [0.0, 24.0, 0.0], "crease_deg": 50.0 },
+    { "name": "minifig_helmet",     "part": "2446.dat",     "pivot_ldu": [0.0, 24.0, 0.0], "crease_deg": 55.0 },
+    { "name": "minifig_visor",      "part": "2447.dat",     "pivot_ldu": [0.0, 24.0, 0.0], "crease_deg": 55.0 },
+    { "name": "minifig_cape",       "part": "20551c01.dat", "pivot_ldu": [0.0, 0.0, 0.0] },
+    { "name": "lightsaber_hilt",    "part": "23306.dat",    "pivot_ldu": [0.0, 16.0, 0.0] },
+    { "name": "lightsaber_blade",   "part": "30374.dat",    "pivot_ldu": [0.0, 0.0, 0.0], "rot_x_deg": 180.0 },
+    { "name": "droid_dome",         "part": "30367b.dat",   "pivot_ldu": [0.0, 24.0, 0.0] },
+    { "name": "droid_body",         "part": "30361a.dat",   "pivot_ldu": [0.0, 38.0, 0.0] },
+    { "name": "droid_leg",          "part": "17486.dat",    "pivot_ldu": [0.0, 30.0, 10.0] },
+    { "name": "brick_2x4",          "part": "3001.dat",     "pivot_ldu": [0.0, 24.0, 0.0] },
+    { "name": "brick_2x2",          "part": "3003.dat",     "pivot_ldu": [0.0, 24.0, 0.0] },
+    { "name": "brick_1x2",          "part": "3004.dat",     "pivot_ldu": [0.0, 24.0, 0.0] },
+    { "name": "slope_2x2",          "part": "3039.dat",     "pivot_ldu": [0.0, 24.0, 0.0] },
+    { "name": "plate_1x1_round",    "part": "6141.dat",     "pivot_ldu": [0.0, 8.0, 0.0] },
+    { "name": "crate",              "part": "30150.dat",    "pivot_ldu": [0.0, 8.0, 0.0] },
+    { "name": "crystal",            "part": "30385.dat",    "pivot_ldu": [0.0, 0.0, 0.0] }
+  ]
+}

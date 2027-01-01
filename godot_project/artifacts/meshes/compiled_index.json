@@ -1,0 +1,557 @@
+[
+  {
+    "file": "godot_project\\artifacts\\meshes\\minifig_hips.obj",
+    "triangles": 698,
+    "vertices": 440,
+    "colors": [
+      16
+    ],
+    "bounds_min": [
+      -0.36,
+      -0.42,
+      -0.2
+    ],
+    "bounds_max": [
+      0.36,
+      0.22,
+      0.2
+    ],
+    "name": "minifig_hips",
+    "part": "3815.dat"
+  },
+  {
+    "file": "godot_project\\artifacts\\meshes\\minifig_leg_right.obj",
+    "triangles": 606,
+    "vertices": 332,
+    "colors": [
+      16
+    ],
+    "bounds_min": [
+      -0.17,
+      -0.56,
+      -0.22
+    ],
+    "bounds_max": [
+      0.19,
+      0.18,
+      0.18
+    ],
+    "name": "minifig_leg_right",
+    "part": "3816.dat"
+  },
+  {
+    "file": "godot_project\\artifacts\\meshes\\minifig_leg_left.obj",
+    "triangles": 606,
+    "vertices": 332,
+    "colors": [
+      16
+    ],
+    "bounds_min": [
+      -0.19,
+      -0.56,
+      -0.22
+    ],
+    "bounds_max": [
+      0.17,
+      0.18,
+      0.18
+    ],
+    "name": "minifig_leg_left",
+    "part": "3817.dat"
+  },
+  {
+    "file": "godot_project\\artifacts\\meshes\\minifig_torso_leo.obj",
+    "triangles": 4414,
+    "vertices": 2248,
+    "colors": [
+      0,
+      14,
+      15,
+      16,
+      72,
+      80,
+      484
+    ],
+    "bounds_min": [
+      -0.38,
+      -0.0,
+      -0.2
+    ],
+    "bounds_max": [
+      0.38,
+      0.88,
+      0.2
+    ],
+    "name": "minifig_torso_leo",
+    "part": "973p5b.dat"
+  },
+  {
+    "file": "godot_project\\artifacts\\meshes\\minifig_torso_zara.obj",
+    "triangles": 1721,
+    "vertices": 935,
+    "colors": [
+      0,
+      2,
+      4,
+      15,
+      16
+    ],
+    "bounds_min": [
+      -0.38,
+      -0.0,
+      -0.2
+    ],
+    "bounds_max": [
+      0.38,
+      0.88,
+      0.2
+    ],
+    "name": "minifig_torso_zara",
+    "part": "973p6a.dat"
+  },
+  {
+    "file": "godot_project\\artifacts\\meshes\\minifig_torso_plain.obj",
+    "triangles": 736,
+    "vertices": 409,
+    "colors": [
+      16
+    ],
+    "bounds_min": [
+      -0.38,
+      -0.0,
+      -0.2
+    ],
+    "bounds_max": [
+      0.38,
+      0.88,
+      0.2
+    ],
+    "name": "minifig_torso_plain",
+    "part": "973.dat"
+  },
+  {
+    "file": "godot_project\\artifacts\\meshes\\minifig_arm_right.obj",
+    "triangles": 922,
+    "vertices": 542,
+    "colors": [
+      16
+    ],
+    "bounds_min": [
+      -0.14,
+      -0.4487,
+      -0.2687
+    ],
+    "bounds_max": [
+      0.2013,
+      0.13,
+      0.13
+    ],
+    "name": "minifig_arm_right",
+    "part": "3818.dat"
+  },
+  {
+    "file": "godot_project\\artifacts\\meshes\\minifig_arm_left.obj",
+    "triangles": 922,
+    "vertices": 542,
+    "colors": [
+      16
+    ],
+    "bounds_min": [
+      -0.2013,
+      -0.4487,
+      -0.2687
+    ],
+    "bounds_max": [
+      0.14,
+      0.13,
+      0.13
+    ],
+    "name": "minifig_arm_left",
+    "part": "3819.dat"
+  },
+  {
+    "file": "godot_project\\artifacts\\meshes\\minifig_hand.obj",
+    "triangles": 514,
+    "vertices": 301,
+    "colors": [
+      16
+    ],
+    "bounds_min": [
+      -0.12,
+      -0.0923,
+      -0.3106
+    ],
+    "bounds_max": [
+      0.12,
+      0.153,
+      0.26
+    ],
+    "name": "minifig_hand",
+    "part": "3820.dat"
+  },
+  {
+    "file": "godot_project\\artifacts\\meshes\\minifig_head_leo.obj",
+    "triangles": 1484,
+    "vertices": 810,
+    "colors": [
+      0,
+      16
+    ],
+    "bounds_min": [
+      -0.26,
+      -0.0,
+      -0.26
+    ],
+    "bounds_max": [
+      0.26,
+      0.56,
+      0.26
+    ],
+    "name": "minifig_head_leo",
+    "part": "3626bp05.dat"
+  },
+  {
+    "file": "godot_project\\artifacts\\meshes\\minifig_head_zara.obj",
+    "triangles": 1897,
+    "vertices": 1049,
+    "colors": [
+      0,
+      4,
+      15,
+      16,
+      86
+    ],
+    "bounds_min": [
+      -0.26,
+      -0.0,
+      -0.26
+    ],
+    "bounds_max": [
+      0.26,
+      0.56,
+      0.26
+    ],
+    "name": "minifig_head_zara",
+    "part": "3626bp09.dat"
+  },
+  {
+    "file": "godot_project\\artifacts\\meshes\\minifig_hair_leo.obj",
+    "triangles": 1080,
+    "vertices": 626,
+    "colors": [
+      16
+    ],
+    "bounds_min": [
+      -0.3454,
+      0.1142,
+      -0.3136
+    ],
+    "bounds_max": [
+      0.3552,
+      0.7476,
+      0.4086
+    ],
+    "name": "minifig_hair_leo",
+    "part": "40233.dat"
+  },
+  {
+    "file": "godot_project\\artifacts\\meshes\\minifig_helmet.obj",
+    "triangles": 2274,
+    "vertices": 1236,
+    "colors": [
+      16
+    ],
+    "bounds_min": [
+      -0.316,
+      -0.0223,
+      -0.37
+    ],
+    "bounds_max": [
+      0.316,
+      0.67,
+      0.32
+    ],
+    "name": "minifig_helmet",
+    "part": "2446.dat"
+  },
+  {
+    "file": "godot_project\\artifacts\\meshes\\minifig_visor.obj",
+    "triangles": 1712,
+    "vertices": 964,
+    "colors": [
+      16
+    ],
+    "bounds_min": [
+      -0.34,
+      0.09,
+      -0.4
+    ],
+    "bounds_max": [
+      0.34,
+      0.43,
+      0.08
+    ],
+    "name": "minifig_visor",
+    "part": "2447.dat"
+  },
+  {
+    "file": "godot_project\\artifacts\\meshes\\minifig_cape.obj",
+    "triangles": 396,
+    "vertices": 196,
+    "colors": [
+      16
+    ],
+    "bounds_min": [
+      -0.5699,
+      -0.0,
+      -0.2362
+    ],
+    "bounds_max": [
+      0.5699,
+      0.3592,
+      0.3779
+    ],
+    "name": "minifig_cape",
+    "part": "20551c01.dat"
+  },
+  {
+    "file": "godot_project\\artifacts\\meshes\\lightsaber_hilt.obj",
+    "triangles": 2280,
+    "vertices": 1194,
+    "colors": [
+      16
+    ],
+    "bounds_min": [
+      -0.16,
+      -0.4,
+      -0.16
+    ],
+    "bounds_max": [
+      0.16,
+      0.4,
+      0.16
+    ],
+    "name": "lightsaber_hilt",
+    "part": "23306.dat"
+  },
+  {
+    "file": "godot_project\\artifacts\\meshes\\lightsaber_blade.obj",
+    "triangles": 192,
+    "vertices": 98,
+    "colors": [
+      16
+    ],
+    "bounds_min": [
+      -0.08,
+      -0.0,
+      -0.08
+    ],
+    "bounds_max": [
+      0.08,
+      1.6,
+      0.08
+    ],
+    "name": "lightsaber_blade",
+    "part": "30374.dat"
+  },
+  {
+    "file": "godot_project\\artifacts\\meshes\\droid_dome.obj",
+    "triangles": 2824,
+    "vertices": 1608,
+    "colors": [
+      16
+    ],
+    "bounds_min": [
+      -0.4,
+      -0.0,
+      -0.4
+    ],
+    "bounds_max": [
+      0.4,
+      0.56,
+      0.4
+    ],
+    "name": "droid_dome",
+    "part": "30367b.dat"
+  },
+  {
+    "file": "godot_project\\artifacts\\meshes\\droid_body.obj",
+    "triangles": 2111,
+    "vertices": 1518,
+    "colors": [
+      16
+    ],
+    "bounds_min": [
+      -0.4,
+      -0.0,
+      -0.4
+    ],
+    "bounds_max": [
+      0.4,
+      1.04,
+      0.4
+    ],
+    "name": "droid_body",
+    "part": "30361a.dat"
+  },
+  {
+    "file": "godot_project\\artifacts\\meshes\\droid_leg.obj",
+    "triangles": 2238,
+    "vertices": 1451,
+    "colors": [
+      16
+    ],
+    "bounds_min": [
+      -0.4,
+      -0.0,
+      -0.6
+    ],
+    "bounds_max": [
+      0.4,
+      0.8,
+      0.2
+    ],
+    "name": "droid_leg",
+    "part": "17486.dat"
+  },
+  {
+    "file": "godot_project\\artifacts\\meshes\\brick_2x4.obj",
+    "triangles": 2044,
+    "vertices": 1368,
+    "colors": [
+      16
+    ],
+    "bounds_min": [
+      -0.8,
+      -0.0,
+      -0.4
+    ],
+    "bounds_max": [
+      0.8,
+      0.56,
+      0.4
+    ],
+    "name": "brick_2x4",
+    "part": "3001.dat"
+  },
+  {
+    "file": "godot_project\\artifacts\\meshes\\brick_2x2.obj",
+    "triangles": 892,
+    "vertices": 596,
+    "colors": [
+      16
+    ],
+    "bounds_min": [
+      -0.4,
+      -0.0,
+      -0.4
+    ],
+    "bounds_max": [
+      0.4,
+      0.56,
+      0.4
+    ],
+    "name": "brick_2x2",
+    "part": "3003.dat"
+  },
+  {
+    "file": "godot_project\\artifacts\\meshes\\brick_1x2.obj",
+    "triangles": 460,
+    "vertices": 307,
+    "colors": [
+      16
+    ],
+    "bounds_min": [
+      -0.4,
+      -0.0,
+      -0.2
+    ],
+    "bounds_max": [
+      0.4,
+      0.56,
+      0.2
+    ],
+    "name": "brick_1x2",
+    "part": "3004.dat"
+  },
+  {
+    "file": "godot_project\\artifacts\\meshes\\slope_2x2.obj",
+    "triangles": 960,
+    "vertices": 533,
+    "colors": [
+      16
+    ],
+    "bounds_min": [
+      -0.4,
+      -0.0,
+      -0.6
+    ],
+    "bounds_max": [
+      0.4,
+      0.56,
+      0.2
+    ],
+    "name": "slope_2x2",
+    "part": "3039.dat"
+  },
+  {
+    "file": "godot_project\\artifacts\\meshes\\plate_1x1_round.obj",
+    "triangles": 864,
+    "vertices": 434,
+    "colors": [
+      16
+    ],
+    "bounds_min": [
+      -0.2,
+      -0.0,
+      -0.2
+    ],
+    "bounds_max": [
+      0.2,
+      0.24,
+      0.2
+    ],
+    "name": "plate_1x1_round",
+    "part": "6141.dat"
+  },
+  {
+    "file": "godot_project\\artifacts\\meshes\\crate.obj",
+    "triangles": 3228,
+    "vertices": 2118,
+    "colors": [
+      16
+    ],
+    "bounds_min": [
+      -0.6,
+      -0.0,
+      -0.8
+    ],
+    "bounds_max": [
+      0.6,
+      0.88,
+      0.8
+    ],
+    "name": "crate",
+    "part": "30150.dat"
+  },
+  {
+    "file": "godot_project\\artifacts\\meshes\\crystal.obj",
+    "triangles": 320,
+    "vertices": 179,
+    "colors": [
+      16
+    ],
+    "bounds_min": [
+      -0.2,
+      -0.0,
+      -0.2847
+    ],
+    "bounds_max": [
+      0.2776,
+      0.812,
+      0.2814
+    ],
+    "name": "crystal",
+    "part": "30385.dat"
+  }
+]

@@ -1,17 +1,26 @@
 class_name DuelArena
 extends Node3D
 
+## Scène réutilisable d'arène en briques utilisant de vraies pièces LDraw compilées
+## (briques 2x4, 2x2, pentes 45°, caisses 30150, cristal 5 pointes 30385, tenons 6141)
+## + physique RigidBody3D pour les débris projetés lors des impacts.
+
 const BrickMat := preload("res://scripts/brick_materials.gd")
+const LDrawLoader := preload("res://artifacts/ldraw_mesh_loader.gd")
+const BrickDebrisScript := preload("res://artifacts/props/brick_physics_debris.gd")
+const CollectibleStudScript := preload("res://artifacts/props/brick_collectible_stud.gd")
+
+signal stud_collected(value: int)
 
 var crystal_node: Node3D
 var crystal_light: OmniLight3D
 var destructible_crates: Array[Node3D] = []
 var crate_intact: Array[bool] = []
-var flying_debris: Array[Dictionary] = []
 var sparks: Array[Dictionary] = []
 var clash_flash_light: OmniLight3D
 var spark_container: Node3D
 var debris_container: Node3D
+var stud_container: Node3D
 
 
 func build_arena() -> void:
@@ -19,7 +28,6 @@ func build_arena() -> void:
 		c.queue_free()
 	destructible_crates.clear()
 	crate_intact.clear()
-	flying_debris.clear()
 	sparks.clear()
 
 	_build_studded_ground()
@@ -37,10 +45,15 @@ func build_arena() -> void:
 	debris_container.name = "Debris"
 	add_child(debris_container)
 
+	stud_container = Node3D.new()
+	stud_container.name = "CollectibleStuds"
+	add_child(stud_container)
+	spawn_arena_studs()
+
 	clash_flash_light = OmniLight3D.new()
 	clash_flash_light.light_color = Color("#FFF0A6")
 	clash_flash_light.light_energy = 0.0
-	clash_flash_light.omni_range = 7.5
+	clash_flash_light.omni_range = 8.0
 	add_child(clash_flash_light)
 
 
@@ -55,6 +68,7 @@ func _add_solid_brick(parent: Node3D, pos: Vector3, size: Vector3, mat: Material
 
 	if with_collision:
 		var body := StaticBody3D.new()
+		body.collision_layer = 1
 		var shape := CollisionShape3D.new()
 		var bshape := BoxShape3D.new()
 		bshape.size = size
@@ -65,16 +79,27 @@ func _add_solid_brick(parent: Node3D, pos: Vector3, size: Vector3, mat: Material
 	return mi
 
 
+func _add_ldraw_prop(parent: Node3D, res_path: String, pos: Vector3, color: Color, rot_deg: Vector3 = Vector3.ZERO, scl: float = 1.0, emission: float = 0.0) -> MeshInstance3D:
+	var mi := LDrawLoader.create_mesh_instance(res_path, color, 0.04, 0.13, emission)
+	mi.position = pos
+	mi.rotation_degrees = rot_deg
+	mi.scale = Vector3.ONE * scl
+	parent.add_child(mi)
+	return mi
+
+
 func _add_stud_grid_multimesh(parent: Node3D, origin: Vector3, nx: int, nz: int, step: float, mat: Material) -> void:
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.instance_count = nx * nz
 
+	# Tenon aux dimensions physiques exactes : diamètre 0.24 m (rayon 0.12 m) pour un pas 0.40 m,
+	# ou échelle 2x (pas 0.80 m -> rayon 0.24 m, hauteur 0.12 m)
 	var cyl := CylinderMesh.new()
-	cyl.top_radius = 0.24
-	cyl.bottom_radius = 0.24
-	cyl.height = 0.14
-	cyl.radial_segments = 14
+	cyl.top_radius = step * 0.30
+	cyl.bottom_radius = step * 0.30
+	cyl.height = step * 0.16
+	cyl.radial_segments = 16
 	mm.mesh = cyl
 
 	var start_x := -((nx - 1) * step) * 0.5
@@ -93,142 +118,136 @@ func _add_stud_grid_multimesh(parent: Node3D, origin: Vector3, nx: int, nz: int,
 
 
 func _build_studded_ground() -> void:
-	var sand_mat := BrickMat.abs_plastic(Color("#D8A66A"), 0.02, 0.18)
-	var sand_dark := BrickMat.abs_plastic(Color("#BF894E"), 0.02, 0.20)
+	var sand_mat := BrickMat.abs_plastic(Color("#D8A86C"), 0.02, 0.16)
+	var sand_dark := BrickMat.abs_plastic(Color("#BF8B4F"), 0.02, 0.18)
 	_add_solid_brick(self, Vector3(0.0, -0.35, 0.0), Vector3(24.0, 0.7, 16.0), sand_mat, true)
-	_add_stud_grid_multimesh(self, Vector3(0.0, 0.07, 0.0), 28, 18, 0.8, sand_mat)
+	_add_stud_grid_multimesh(self, Vector3(0.0, 0.064, 0.0), 30, 20, 0.8, sand_mat)
 
-	# Bordures décoratives en briques
+	# Bordures en vraies briques LDraw 2x4 & pentes 45°
 	_add_solid_brick(self, Vector3(0.0, 0.15, -7.2), Vector3(22.4, 0.3, 1.2), sand_dark, true)
 	_add_solid_brick(self, Vector3(0.0, 0.15, 7.2), Vector3(22.4, 0.3, 1.2), sand_dark, true)
+	for ix in range(-4, 5):
+		_add_ldraw_prop(self, "res://artifacts/meshes/brick_2x4.obj", Vector3(ix * 2.4, 0.0, -6.4), Color("#C28A4E"), Vector3.ZERO, 1.0)
+		_add_ldraw_prop(self, "res://artifacts/meshes/slope_2x2.obj", Vector3(ix * 2.4 + 1.1, 0.0, -6.2), Color("#A66F3A"), Vector3(0.0, 180.0, 0.0), 1.0)
 
 
 func _build_bridge_and_platforms() -> void:
-	var slate_mat := BrickMat.abs_plastic(Color("#363D4A"), 0.12, 0.14)
-	var trim_gold := BrickMat.abs_plastic(Color("#E8AE2F"), 0.06, 0.13)
-	var neon_cyan := BrickMat.plasma_glow(Color("#33E6FF"), 4.2)
+	var slate_mat := BrickMat.abs_plastic(Color("#38404E"), 0.10, 0.14)
+	var trim_gold := BrickMat.abs_plastic(Color("#EBB12E"), 0.05, 0.13)
 
-	# Pont central surélevé de duel (y top = 0.25)
+	# Pont central de duel (surface à Y = 0.25)
 	_add_solid_brick(self, Vector3(0.0, 0.125, 0.0), Vector3(11.2, 0.25, 4.4), slate_mat, true)
 	_add_solid_brick(self, Vector3(0.0, 0.27, -2.15), Vector3(11.2, 0.08, 0.22), trim_gold, false)
 	_add_solid_brick(self, Vector3(0.0, 0.27, 2.15), Vector3(11.2, 0.08, 0.22), trim_gold, false)
 
-	# Plateformes latérales Ouest & Est (avec marches)
+	# Plateformes latérales Ouest & Est + escaliers + balises LDraw 1x1 rondes lumineuses
 	for side in [-1.0, 1.0]:
 		_add_solid_brick(self, Vector3(side * 7.6, 0.45, 0.0), Vector3(4.0, 0.9, 5.6), slate_mat, true)
-		_add_stud_grid_multimesh(self, Vector3(side * 7.6, 0.97, 0.0), 4, 6, 0.8, slate_mat)
+		_add_stud_grid_multimesh(self, Vector3(side * 7.6, 0.964, 0.0), 5, 7, 0.8, slate_mat)
 		_add_solid_brick(self, Vector3(side * 5.8, 0.25, 0.0), Vector3(0.9, 0.5, 3.6), trim_gold, true)
+		_add_solid_brick(self, Vector3(side * 5.3, 0.125, 0.0), Vector3(0.7, 0.25, 3.6), slate_mat, true)
 
-		# Balises lumineuses aux coins du pont
 		for bz in [-2.0, 2.0]:
-			var beacon := MeshInstance3D.new()
-			var c := CylinderMesh.new()
-			c.top_radius = 0.16
-			c.bottom_radius = 0.20
-			c.height = 0.30
-			beacon.mesh = c
-			beacon.material_override = neon_cyan
-			beacon.position = Vector3(side * 5.3, 0.40, bz)
-			add_child(beacon)
+			_add_ldraw_prop(self, "res://artifacts/meshes/plate_1x1_round.obj", Vector3(side * 5.2, 0.25, bz), Color("#33E6FF"), Vector3.ZERO, 1.25, 4.5)
 
-	# Poste d'observation de BRIK-2 au fond
+	# Poste d'observation de BRIK-2 au fond (surface à Y = 0.70)
 	_add_solid_brick(self, Vector3(0.0, 0.35, -4.6), Vector3(3.6, 0.7, 2.4), slate_mat, true)
-	_add_stud_grid_multimesh(self, Vector3(0.0, 0.77, -4.6), 4, 2, 0.8, trim_gold)
+	_add_stud_grid_multimesh(self, Vector3(0.0, 0.764, -4.6), 4, 3, 0.8, trim_gold)
 
 
 func _build_temple_arches() -> void:
-	var stone_mat := BrickMat.abs_plastic(Color("#B67B47"), 0.03, 0.19)
-	var accent_red := BrickMat.abs_plastic(Color("#C93A2B"), 0.05, 0.14)
-	var glow_amber := BrickMat.plasma_glow(Color("#FFB833"), 3.6)
+	var stone_mat := BrickMat.abs_plastic(Color("#B87D47"), 0.03, 0.17)
+	var accent_red := BrickMat.abs_plastic(Color("#CC3B2B"), 0.05, 0.13)
+	var glow_amber := BrickMat.plasma_glow(Color("#FFB833"), 3.8)
 
 	for sx in [-6.8, 6.8]:
 		_add_solid_brick(self, Vector3(sx, 2.3, -5.8), Vector3(1.6, 4.6, 1.6), stone_mat, true)
 		_add_solid_brick(self, Vector3(sx, 4.8, -5.8), Vector3(2.0, 0.5, 2.0), accent_red, true)
 		_add_solid_brick(self, Vector3(sx, 3.1, -4.95), Vector3(0.35, 1.1, 0.12), glow_amber, false)
+		# Vraies briques LDraw empilées en décoration de socle
+		_add_ldraw_prop(self, "res://artifacts/meshes/brick_2x4.obj", Vector3(sx, 0.0, -4.6), Color("#CC3B2B"), Vector3.ZERO, 1.1)
+		_add_ldraw_prop(self, "res://artifacts/meshes/slope_2x2.obj", Vector3(sx, 0.56, -4.6), Color("#EBB12E"), Vector3.ZERO, 1.1)
 
-	# Linteau d'arche en briques au fond
 	_add_solid_brick(self, Vector3(0.0, 4.85, -5.8), Vector3(12.2, 0.75, 1.4), stone_mat, true)
-	_add_stud_grid_multimesh(self, Vector3(0.0, 5.29, -5.8), 14, 1, 0.8, accent_red)
+	_add_stud_grid_multimesh(self, Vector3(0.0, 5.29, -5.8), 15, 1, 0.8, accent_red)
 
 
 func _build_parked_brick_shuttle() -> void:
-	# Petit vaisseau spatial en briques garé en arrière-plan pour l'ambiance Star-Opera !
+	# Chasseur spatial en vraies briques et pentes LDraw (nez vers l'avant-droite, réacteurs à l'arrière)
 	var ship := Node3D.new()
-	ship.position = Vector3(-7.6, 1.25, -4.2)
-	ship.rotation_degrees = Vector3(0.0, 28.0, 0.0)
+	ship.position = Vector3(-7.6, 0.90, -4.0)
+	ship.rotation_degrees = Vector3(0.0, -145.0, 0.0)
 	add_child(ship)
 
-	var hull := BrickMat.abs_plastic(Color("#ECEFF4"), 0.06, 0.12)
-	var stripe := BrickMat.abs_plastic(Color("#2A6FDB"), 0.06, 0.13)
-	var glass := BrickMat.abs_plastic(Color("#1A2433"), 0.25, 0.06)
-	var engine := BrickMat.plasma_glow(Color("#38D6FF"), 5.5)
-
-	_add_solid_brick(ship, Vector3(0.0, 0.35, 0.0), Vector3(1.4, 0.65, 3.2), hull, false)
-	_add_solid_brick(ship, Vector3(0.0, 0.75, -0.3), Vector3(0.95, 0.45, 1.3), glass, false)
-	_add_solid_brick(ship, Vector3(-1.45, 0.28, 0.3), Vector3(1.8, 0.16, 1.4), stripe, false)
-	_add_solid_brick(ship, Vector3(1.45, 0.28, 0.3), Vector3(1.8, 0.16, 1.4), stripe, false)
-	_add_solid_brick(ship, Vector3(-0.35, 0.35, 1.65), Vector3(0.32, 0.32, 0.16), engine, false)
-	_add_solid_brick(ship, Vector3(0.35, 0.35, 1.65), Vector3(0.32, 0.32, 0.16), engine, false)
+	_add_ldraw_prop(ship, "res://artifacts/meshes/brick_2x4.obj", Vector3(0.0, 0.0, 0.0), Color("#F2F4F8"), Vector3(0.0, 90.0, 0.0), 1.55)
+	_add_ldraw_prop(ship, "res://artifacts/meshes/slope_2x2.obj", Vector3(0.0, 0.74, -0.55), Color("#1A273B"), Vector3.ZERO, 1.45)
+	_add_ldraw_prop(ship, "res://artifacts/meshes/brick_2x4.obj", Vector3(-1.35, 0.15, 0.25), Color("#1E62C8"), Vector3.ZERO, 1.15)
+	_add_ldraw_prop(ship, "res://artifacts/meshes/brick_2x4.obj", Vector3(1.35, 0.15, 0.25), Color("#1E62C8"), Vector3.ZERO, 1.15)
+	_add_ldraw_prop(ship, "res://artifacts/meshes/plate_1x1_round.obj", Vector3(-0.35, 0.35, 1.30), Color("#38D6FF"), Vector3(90.0, 0.0, 0.0), 1.15, 4.5)
+	_add_ldraw_prop(ship, "res://artifacts/meshes/plate_1x1_round.obj", Vector3(0.35, 0.35, 1.30), Color("#38D6FF"), Vector3(90.0, 0.0, 0.0), 1.15, 4.5)
 
 
 func _build_energy_crystal() -> void:
 	crystal_node = Node3D.new()
-	crystal_node.position = Vector3(0.0, 0.30, -2.55)
+	crystal_node.position = Vector3(0.0, 0.25, -2.55)
 	add_child(crystal_node)
 
-	var ped := BrickMat.abs_plastic(Color("#4E5666"), 0.12, 0.16)
-	var glow := BrickMat.plasma_glow(Color("#30F2FF"), 5.2)
-	_add_solid_brick(crystal_node, Vector3(0.0, 0.18, 0.0), Vector3(0.95, 0.36, 0.95), ped, false)
-
-	var shard := MeshInstance3D.new()
-	var c := CylinderMesh.new()
-	c.top_radius = 0.02
-	c.bottom_radius = 0.26
-	c.height = 0.85
-	c.radial_segments = 6
-	shard.mesh = c
-	shard.material_override = glow
-	shard.position = Vector3(0.0, 0.78, 0.0)
-	crystal_node.add_child(shard)
+	_add_ldraw_prop(crystal_node, "res://artifacts/meshes/brick_2x2.obj", Vector3(0.0, 0.0, 0.0), Color("#4E5666"), Vector3.ZERO, 1.2)
+	_add_ldraw_prop(crystal_node, "res://artifacts/meshes/crystal.obj", Vector3(0.0, 0.60, 0.0), Color("#30F2FF"), Vector3.ZERO, 1.35, 5.5)
 
 	crystal_light = OmniLight3D.new()
 	crystal_light.light_color = Color("#4DF5FF")
-	crystal_light.light_energy = 1.9
+	crystal_light.light_energy = 2.0
 	crystal_light.omni_range = 5.5
-	crystal_light.position = Vector3(0.0, 1.0, 0.0)
+	crystal_light.position = Vector3(0.0, 1.15, 0.0)
 	crystal_node.add_child(crystal_light)
 
 
 func _build_destructible_crates() -> void:
 	var crate_positions: Array[Vector3] = [
-		Vector3(-3.2, 0.65, 1.45),
-		Vector3(3.2, 0.65, 1.45),
-		Vector3(0.0, 0.65, 1.65),
+		Vector3(-3.6, 0.25, 1.45),
+		Vector3(3.6, 0.25, 1.45),
+		Vector3(1.8, 0.25, -1.55),
 	]
 	var crate_colors: Array[Color] = [
-		Color("#E04538"),
-		Color("#F2C037"),
-		Color("#2FA866"),
+		Color("#D93829"),
+		Color("#EBB12E"),
+		Color("#259A5B"),
 	]
 
 	for i in range(crate_positions.size()):
 		var crate := Node3D.new()
 		crate.position = crate_positions[i]
 		add_child(crate)
-
-		var main_mat := BrickMat.abs_plastic(crate_colors[i], 0.04, 0.13)
-		var lid_mat := BrickMat.abs_plastic(Color("#2D333E"), 0.10, 0.15)
-		_add_solid_brick(crate, Vector3.ZERO, Vector3(0.85, 0.80, 0.85), main_mat, false)
-		_add_solid_brick(crate, Vector3(0.0, 0.45, 0.0), Vector3(0.92, 0.12, 0.92), lid_mat, false)
-
+		_add_ldraw_prop(crate, "res://artifacts/meshes/crate.obj", Vector3.ZERO, crate_colors[i], Vector3.ZERO, 0.85)
 		destructible_crates.append(crate)
 		crate_intact.append(true)
+
+
+func spawn_arena_studs() -> void:
+	if not stud_container:
+		return
+	for c in stud_container.get_children():
+		c.queue_free()
+	var spots: Array = [
+		[Vector3(-4.2, 0.72, -1.2), 100, Color("#F6C927")],
+		[Vector3(4.2, 0.72, -1.2), 100, Color("#F6C927")],
+		[Vector3(-7.4, 1.38, 0.0), 1000, Color("#33B8FF")],
+		[Vector3(7.4, 1.38, 0.0), 1000, Color("#33B8FF")],
+		[Vector3(0.0, 0.72, 1.4), 500, Color("#D15CFF")],
+	]
+	for sp in spots:
+		var st: CollectibleStudScript = CollectibleStudScript.new()
+		stud_container.add_child(st)
+		st.setup(sp[0], int(sp[1]), sp[2])
+		st.collected.connect(func(val: int) -> void: stud_collected.emit(val))
 
 
 func reset_crates() -> void:
 	for i in range(destructible_crates.size()):
 		destructible_crates[i].visible = true
 		crate_intact[i] = true
+	spawn_arena_studs()
 
 
 func smash_crate(index: int) -> void:
@@ -239,7 +258,7 @@ func smash_crate(index: int) -> void:
 	crate_intact[index] = false
 	var crate := destructible_crates[index]
 	crate.visible = false
-	_spawn_brick_explosion(crate.global_position)
+	_spawn_brick_explosion(crate.global_position + Vector3(0.0, 0.45, 0.0))
 
 
 func smash_nearest_crate(world_pos: Vector3, max_dist: float = 2.6) -> bool:
@@ -258,27 +277,22 @@ func _spawn_brick_explosion(origin: Vector3) -> void:
 		Color("#4CE08A"),
 		Color("#FFFFFF"),
 	]
-	for i in range(16):
-		var mi := MeshInstance3D.new()
-		if i % 2 == 0:
-			var cyl := CylinderMesh.new()
-			cyl.top_radius = 0.14
-			cyl.bottom_radius = 0.14
-			cyl.height = 0.11
-			mi.mesh = cyl
-		else:
-			var box := BoxMesh.new()
-			box.size = Vector3(0.28, 0.18, 0.22)
-			mi.mesh = box
-
+	var meshes := [
+		"res://artifacts/meshes/plate_1x1_round.obj",
+		"res://artifacts/meshes/brick_1x2.obj",
+	]
+	for i in range(14):
 		var col := stud_colors[i % stud_colors.size()]
-		mi.material_override = BrickMat.abs_plastic(col, 0.08, 0.11, 0.45)
-		mi.position = origin + Vector3(randf_range(-0.25, 0.25), randf_range(0.0, 0.35), randf_range(-0.25, 0.25))
-		debris_container.add_child(mi)
+		var mpath: String = meshes[i % meshes.size()]
+		var mi := LDrawLoader.create_mesh_instance(mpath, col, 0.08, 0.11, 0.35)
+		mi.scale = Vector3.ONE * 0.75
 
-		var vel := Vector3(randf_range(-3.6, 3.6), randf_range(3.5, 6.8), randf_range(-3.6, 3.6))
-		var ang := Vector3(randf_range(-8.0, 8.0), randf_range(-8.0, 8.0), randf_range(-8.0, 8.0))
-		flying_debris.append({"node": mi, "vel": vel, "ang": ang, "life": 4.2})
+		var rb: BrickDebrisScript = BrickDebrisScript.new()
+		debris_container.add_child(rb)
+		rb.global_position = origin + Vector3(randf_range(-0.25, 0.25), randf_range(0.0, 0.35), randf_range(-0.25, 0.25))
+		var impulse := Vector3(randf_range(-3.6, 3.6), randf_range(4.2, 7.2), randf_range(-3.6, 3.6))
+		var torque := Vector3(randf_range(-8.0, 8.0), randf_range(-8.0, 8.0), randf_range(-8.0, 8.0))
+		rb.setup_piece(mi, Vector3(0.18, 0.14, 0.18), impulse, torque, 4.5)
 
 
 func spawn_clash_sparks(world_pos: Vector3, count: int = 12) -> void:
@@ -289,7 +303,7 @@ func spawn_clash_sparks(world_pos: Vector3, count: int = 12) -> void:
 	for i in range(count):
 		var mi := MeshInstance3D.new()
 		var box := BoxMesh.new()
-		box.size = Vector3(0.07, 0.07, 0.18)
+		box.size = Vector3(0.06, 0.06, 0.18)
 		mi.mesh = box
 		mi.material_override = spark_mat
 		mi.position = world_pos
@@ -319,23 +333,3 @@ func step_fx(delta: float) -> void:
 		item["vel"] = v
 		n.position += v * delta
 		n.scale = Vector3.ONE * clampf(float(item["life"]) * 2.5, 0.1, 1.0)
-
-	for i in range(flying_debris.size() - 1, -1, -1):
-		var d: Dictionary = flying_debris[i]
-		var n: MeshInstance3D = d["node"]
-		d["life"] = float(d["life"]) - delta
-		if float(d["life"]) <= 0.0:
-			n.queue_free()
-			flying_debris.remove_at(i)
-			continue
-		var v: Vector3 = d["vel"]
-		v.y -= 14.0 * delta
-		n.position += v * delta
-		if n.position.y < 0.34:
-			n.position.y = 0.34
-			v.y = absf(v.y) * 0.48
-			v.x *= 0.78
-			v.z *= 0.78
-		d["vel"] = v
-		var ang: Vector3 = d["ang"]
-		n.rotation += ang * delta

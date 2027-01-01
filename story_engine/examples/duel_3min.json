@@ -138,8 +138,8 @@
       "speaker": "leo",
       "dialogue": "Nos sabres sont verrouillés ! Je sens toute l'énergie du cristal vibrer sous nos pieds !",
       "duration_sec": 7.0, "camera": "clash_closeup",
-      "leo_pos": [-0.65, 0.25, 0.0], "leo_action": "clash_lock", "leo_saber": true,
-      "zara_pos": [0.65, 0.25, 0.0], "zara_action": "clash_lock", "zara_saber": true,
+      "leo_pos": [-1.05, 0.25, 0.0], "leo_action": "clash_lock", "leo_saber": true,
+      "zara_pos": [1.05, 0.25, 0.0], "zara_action": "clash_lock", "zara_saber": true,
       "brik2_action": "talk_bounce", "fx": "clash_continuous"
     },
     {
@@ -183,8 +183,8 @@
       "speaker": "brik2",
       "dialogue": "Alerte super-choc ! Deuxième duel de force au centre du pont !",
       "duration_sec": 7.5, "camera": "clash_closeup",
-      "leo_pos": [-0.6, 0.25, -0.2], "leo_action": "clash_lock", "leo_saber": true,
-      "zara_pos": [0.6, 0.25, -0.2], "zara_action": "clash_lock", "zara_saber": true,
+      "leo_pos": [-1.05, 0.25, -0.2], "leo_action": "clash_lock", "leo_saber": true,
+      "zara_pos": [1.05, 0.25, -0.2], "zara_action": "clash_lock", "zara_saber": true,
       "brik2_action": "cheer", "fx": "clash_continuous"
     },
 
@@ -238,8 +238,8 @@
       "speaker": "leo",
       "dialogue": "Dernier croisement devant le cristal ! Quel duel incroyable, Zara !",
       "duration_sec": 7.0, "camera": "dramatic_orbit",
-      "leo_pos": [-0.62, 0.25, -0.8], "leo_action": "clash_lock", "leo_saber": true,
-      "zara_pos": [0.62, 0.25, -0.8], "zara_action": "clash_lock", "zara_saber": true,
+      "leo_pos": [-1.05, 0.25, -0.8], "leo_action": "clash_lock", "leo_saber": true,
+      "zara_pos": [1.05, 0.25, -0.8], "zara_action": "clash_lock", "zara_saber": true,
       "brik2_action": "droid_spin", "fx": "clash_continuous"
     },
 

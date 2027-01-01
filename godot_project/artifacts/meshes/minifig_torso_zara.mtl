@@ -1,0 +1,26 @@
+# BrickTales Studio LDraw Materials (CC BY 4.0 LDraw.org)
+newmtl ldraw_col_0
+Kd 0.1059 0.1647 0.2039
+Ks 0.45 0.45 0.45
+Ns 96.0
+d 1.0
+newmtl ldraw_col_2
+Kd 0.0000 0.5216 0.1686
+Ks 0.45 0.45 0.45
+Ns 96.0
+d 1.0
+newmtl ldraw_col_4
+Kd 0.7059 0.0000 0.0000
+Ks 0.45 0.45 0.45
+Ns 96.0
+d 1.0
+newmtl ldraw_col_15
+Kd 0.9569 0.9569 0.9569
+Ks 0.45 0.45 0.45
+Ns 96.0
+d 1.0
+newmtl ldraw_col_16
+Kd 1.0000 1.0000 0.5020
+Ks 0.45 0.45 0.45
+Ns 96.0
+d 1.0

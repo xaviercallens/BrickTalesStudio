@@ -24,7 +24,8 @@ var player_yaw: float = 0.0
 var cam_orbit_yaw: float = 0.0
 var player_attack_timer: float = 0.0
 var player_flip_timer: float = 0.0
-var player_vel_y: float = 0.0
+var stud_score: int = 0
+var score_label: Label
 
 var cam_shake: float = 0.0
 var continuous_spark_cooldown: float = 0.0
@@ -45,6 +46,7 @@ var controls_hint: Label
 func _ready() -> void:
 	_setup_environment()
 	arena.build_arena()
+	arena.stud_collected.connect(_on_stud_collected)
 	story_data = _load_duel_story()
 	shots = story_data.get("shots", [])
 	total_duration = 0.0
@@ -71,12 +73,13 @@ func _setup_environment() -> void:
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 	env.ambient_light_energy = 0.58
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
-	env.tonemap_exposure = 1.06
+	env.tonemap_exposure = 1.0
 	env.ssao_enabled = true
-	env.ssao_intensity = 1.65
+	env.ssao_intensity = 1.5
 	env.glow_enabled = true
-	env.glow_intensity = 0.85
-	env.glow_bloom = 0.28
+	env.glow_hdr_threshold = 1.45
+	env.glow_intensity = 0.55
+	env.glow_bloom = 0.14
 	world_env.environment = env
 
 
@@ -158,6 +161,12 @@ func _build_hud() -> void:
 	progress_bar.max_value = maxf(1.0, total_duration)
 	progress_bar.show_percentage = false
 	time_row.add_child(progress_bar)
+
+	score_label = Label.new()
+	score_label.text = "Tenons : 0"
+	score_label.modulate = Color("#FFD43B")
+	score_label.add_theme_font_size_override("font_size", 15)
+	time_row.add_child(score_label)
 
 	# Barre d'actions en haut à droite
 	var top_right := HBoxContainer.new()
@@ -348,6 +357,12 @@ func _apply_shot_ui(shot: Dictionary) -> void:
 	dialogue_label.text = "« %s »" % str(shot.get("dialogue", ""))
 
 
+func _on_stud_collected(value: int) -> void:
+	stud_score += value
+	if score_label:
+		score_label.text = "Tenons : %d" % stud_score
+
+
 func _process(delta: float) -> void:
 	anim_clock += delta
 	arena.step_fx(delta)
@@ -355,13 +370,16 @@ func _process(delta: float) -> void:
 	if cam_shake > 0.001:
 		cam_shake = lerpf(cam_shake, 0.0, clampf(delta * 8.0, 0.0, 1.0))
 
-	if playable_mode:
-		_process_playable_mode(delta)
-	else:
+	if not playable_mode:
 		_process_cinematic_duel(delta)
 
 	for cid in chars.keys():
 		chars[cid].update_animation(delta)
+
+
+func _physics_process(delta: float) -> void:
+	if playable_mode:
+		_process_playable_mode(delta)
 
 
 func _process_cinematic_duel(delta: float) -> void:
@@ -516,21 +534,26 @@ func _process_playable_mode(delta: float) -> void:
 	if move_dir.length() > 1.0:
 		move_dir = move_dir.normalized()
 
-	var speed := 5.6
-	hero.position.x = clampf(hero.position.x + move_dir.x * speed * delta, -9.2, 9.2)
-	hero.position.z = clampf(hero.position.z + move_dir.z * speed * delta, -5.0, 5.2)
+	# Déplacement physique CharacterBody3D + move_and_slide() sur les marches/plateformes en briques !
+	var speed := 6.0
+	hero.floor_max_angle = deg_to_rad(52.0)
+	hero.floor_snap_length = 0.25
+	hero.velocity.x = lerpf(hero.velocity.x, move_dir.x * speed, clampf(delta * 14.0, 0.0, 1.0))
+	hero.velocity.z = lerpf(hero.velocity.z, move_dir.z * speed, clampf(delta * 14.0, 0.0, 1.0))
 
-	# Hauteur sol (plateformes latérales vs pont)
-	var floor_y := 0.90 if absf(hero.position.x) > 5.7 else 0.25
 	var jump_pressed := Input.is_key_pressed(KEY_SPACE) or Input.is_joy_button_pressed(0, JOY_BUTTON_A)
-	if hero.position.y <= floor_y + 0.02 and jump_pressed:
-		player_vel_y = 6.8
+	if hero.is_on_floor():
+		if jump_pressed:
+			hero.velocity.y = 7.4
+	else:
+		hero.velocity.y -= 18.5 * delta
 
-	player_vel_y -= 17.0 * delta
-	hero.position.y += player_vel_y * delta
-	if hero.position.y < floor_y:
-		hero.position.y = floor_y
-		player_vel_y = 0.0
+	hero.move_and_slide()
+	hero.position.x = clampf(hero.position.x, -10.5, 10.5)
+	hero.position.z = clampf(hero.position.z, -6.2, 6.2)
+	if hero.position.y < -1.0:
+		hero.position = Vector3(0.0, 1.2, 0.0)
+		hero.velocity = Vector3.ZERO
 
 	if move_dir.length() > 0.12:
 		player_yaw = atan2(-move_dir.x, -move_dir.z)
