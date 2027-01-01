@@ -1,0 +1,663 @@
+extends Node3D
+
+## Arène & Galerie Interactive BrickTales Studio :
+## - 100 personnages LEGO LDraw organisés en 6 catégories + Carrousel fluide
+## - 10 scènes 3D thématiques chargées en temps réel derrière le personnage
+## - Test des mouvements & voix françaises HD + Mode Arène Jouable instantané (100 PV, -5 PV/coup) !
+
+const BrickCharScript := preload("res://scripts/brick_character.gd")
+const SceneBuilderScript := preload("res://scripts/scene_builder_10.gd")
+const VoiceClientScript := preload("res://scripts/voice_client.gd")
+
+const DEMO_ACTIONS := [
+	"hero_super_pose", "slash_diag_120", "pirate_flourish", "mine_swing",
+	"engineer_build", "super_genial_dance", "jump_flip", "force_lift", "spin_attack", "cheer"
+]
+
+@onready var camera: Camera3D = $MainCamera
+@onready var world_env: WorldEnvironment = $WorldEnvironment
+
+var scene_builder: SceneBuilderScript
+var voice_client: VoiceClientScript
+var showcase_hero: BrickCharScript
+var showcase_partner: BrickCharScript
+
+var categories: Array = []
+var all_characters: Array = []
+var all_scenes: Array = []
+var filtered_items: Array = []
+
+var active_tab: String = "all" # "all" | category_id | "scenes"
+var selected_idx: int = 0
+var carousel_offset: int = 0
+const VISIBLE_CARDS: int = 6
+
+var selected_scene_id: String = "galaxie_hangar"
+var hero1_cfg: Dictionary = {}
+var hero2_cfg: Dictionary = {}
+var action_cycle_idx: int = 0
+var turntable_angle: float = 0.0
+var arena_play_mode: bool = false
+var hero1_hp: int = 100
+var hero2_hp: int = 100
+var attack_timer: float = 0.0
+var flip_timer: float = 0.0
+var jumps_left: int = 2
+var jump_held: bool = false
+
+# UI references
+var tab_buttons: Dictionary = {}
+var card_buttons: Array[Button] = []
+var page_label: Label
+var info_title: Label
+var info_badge: Label
+var info_power: Label
+var info_quote: Label
+var info_team: Label
+var play_arena_btn: Button
+var gallery_ui_root: Control
+var arena_hud_root: Control
+var arena_hp_label: Label
+
+
+func _ready() -> void:
+	_load_catalogs()
+
+	scene_builder = SceneBuilderScript.new()
+	scene_builder.name = "SceneBuilder10"
+	add_child(scene_builder)
+
+	voice_client = VoiceClientScript.new()
+	voice_client.name = "VoiceClient"
+	add_child(voice_client)
+
+	if all_characters.size() >= 2:
+		hero1_cfg = all_characters[0]
+		hero2_cfg = all_characters[1]
+
+	scene_builder.build_scene(selected_scene_id, world_env)
+	_build_ui()
+	_select_tab("all")
+	if "--snap-gallery" in OS.get_cmdline_user_args():
+		call_deferred("_capture_gallery_ui_snap")
+
+
+func _capture_gallery_ui_snap() -> void:
+	for _i in range(10):
+		await get_tree().process_frame
+	var out_dir := ProjectSettings.globalize_path("res://").path_join("../renders/qa_catalog")
+	DirAccess.make_dir_recursive_absolute(out_dir)
+	var img := get_viewport().get_texture().get_image()
+	img.save_png(out_dir.path_join("ui_gallery_heroes.png"))
+	_select_tab("scenes")
+	_step_selection(2) # Baie des Corsaires
+	for _i in range(10):
+		await get_tree().process_frame
+	var img2 := get_viewport().get_texture().get_image()
+	img2.save_png(out_dir.path_join("ui_gallery_scenes.png"))
+	print("[UI-QA] Saved Gallery UI snapshots!")
+	get_tree().quit(0)
+
+
+func _load_catalogs() -> void:
+	var project_dir := ProjectSettings.globalize_path("res://")
+	var cp := project_dir.path_join("../story_engine/catalog/characters_100.json")
+	var sp := project_dir.path_join("../story_engine/catalog/scenes_10.json")
+
+	if FileAccess.file_exists(cp):
+		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(cp))
+		if typeof(parsed) == TYPE_DICTIONARY:
+			categories = parsed.get("categories", [])
+			all_characters = parsed.get("characters", [])
+
+	if FileAccess.file_exists(sp):
+		var parsed_s: Variant = JSON.parse_string(FileAccess.get_file_as_string(sp))
+		if typeof(parsed_s) == TYPE_DICTIONARY:
+			all_scenes = parsed_s.get("scenes", [])
+
+
+func _make_card_style(bg_col: Color, border_col: Color, border_w: int = 2) -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = bg_col
+	sb.border_color = border_col
+	sb.border_width_left = border_w
+	sb.border_width_right = border_w
+	sb.border_width_top = border_w
+	sb.border_width_bottom = border_w
+	sb.corner_radius_top_left = 10
+	sb.corner_radius_top_right = 10
+	sb.corner_radius_bottom_left = 10
+	sb.corner_radius_bottom_right = 10
+	sb.content_margin_left = 10
+	sb.content_margin_right = 10
+	sb.content_margin_top = 8
+	sb.content_margin_bottom = 8
+	return sb
+
+
+func _build_ui() -> void:
+	var canvas := CanvasLayer.new()
+	add_child(canvas)
+
+	gallery_ui_root = Control.new()
+	gallery_ui_root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	canvas.add_child(gallery_ui_root)
+
+	# ── Bandeau Supérieur : Titre + Catégories ───────────────────────────────
+	var top_bar := PanelContainer.new()
+	top_bar.anchor_left = 0.015
+	top_bar.anchor_right = 0.985
+	top_bar.offset_top = 10
+	top_bar.offset_bottom = 104
+	top_bar.add_theme_stylebox_override("panel", _make_card_style(Color(0.08, 0.11, 0.18, 0.88), Color("#38BDF8"), 2))
+	gallery_ui_root.add_child(top_bar)
+
+	var top_v := VBoxContainer.new()
+	top_v.add_theme_constant_override("separation", 6)
+	top_bar.add_child(top_v)
+
+	var title_row := HBoxContainer.new()
+	title_row.add_theme_constant_override("separation", 12)
+	top_v.add_child(title_row)
+
+	var header_lbl := Label.new()
+	header_lbl.text = "BRICKTALES STUDIO — Galerie des 100 Héros & 10 Scènes 3D"
+	header_lbl.add_theme_font_size_override("font_size", 20)
+	header_lbl.modulate = Color("#FFD43B")
+	header_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title_row.add_child(header_lbl)
+
+	var duel_btn := Button.new()
+	duel_btn.text = "Film Duel 3 min (D)"
+	duel_btn.pressed.connect(_open_duel_scene)
+	title_row.add_child(duel_btn)
+
+	var tabs_row := HBoxContainer.new()
+	tabs_row.add_theme_constant_override("separation", 6)
+	top_v.add_child(tabs_row)
+
+	_add_tab_btn(tabs_row, "all", "Tous (%d)" % all_characters.size(), Color("#38BDF8"))
+	for cat in categories:
+		var cid: String = str(cat.get("id", ""))
+		var lbl: String = str(cat.get("label", cid))
+		var col := Color(str(cat.get("color", "#38BDF8")))
+		_add_tab_btn(tabs_row, cid, lbl, col)
+	_add_tab_btn(tabs_row, "scenes", "10 Scènes 3D", Color("#F5C724"))
+
+	# ── Fiche Détaillée à Droite ─────────────────────────────────────────────
+	var info_panel := PanelContainer.new()
+	info_panel.anchor_left = 0.67
+	info_panel.anchor_right = 0.985
+	info_panel.anchor_top = 0.165
+	info_panel.anchor_bottom = 0.69
+	info_panel.add_theme_stylebox_override("panel", _make_card_style(Color(0.08, 0.11, 0.18, 0.88), Color("#F5C724"), 2))
+	gallery_ui_root.add_child(info_panel)
+
+	var info_v := VBoxContainer.new()
+	info_v.add_theme_constant_override("separation", 8)
+	info_panel.add_child(info_v)
+
+	info_badge = Label.new()
+	info_badge.add_theme_font_size_override("font_size", 14)
+	info_badge.modulate = Color("#38BDF8")
+	info_v.add_child(info_badge)
+
+	info_title = Label.new()
+	info_title.add_theme_font_size_override("font_size", 22)
+	info_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	info_v.add_child(info_title)
+
+	info_power = Label.new()
+	info_power.add_theme_font_size_override("font_size", 15)
+	info_power.modulate = Color("#FFD43B")
+	info_power.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	info_v.add_child(info_power)
+
+	info_quote = Label.new()
+	info_quote.add_theme_font_size_override("font_size", 15)
+	info_quote.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	info_v.add_child(info_quote)
+
+	var act_row1 := HBoxContainer.new()
+	act_row1.add_theme_constant_override("separation", 8)
+	info_v.add_child(act_row1)
+
+	var voice_btn := Button.new()
+	voice_btn.text = "Écouter Voix FR (V)"
+	voice_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	voice_btn.pressed.connect(_play_selected_voice)
+	act_row1.add_child(voice_btn)
+
+	var move_btn := Button.new()
+	move_btn.text = "Mouvement (M)"
+	move_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	move_btn.pressed.connect(_cycle_hero_action)
+	act_row1.add_child(move_btn)
+
+	var act_row2 := HBoxContainer.new()
+	act_row2.add_theme_constant_override("separation", 8)
+	info_v.add_child(act_row2)
+
+	var h1_btn := Button.new()
+	h1_btn.text = "Mettre en Héros 1"
+	h1_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h1_btn.pressed.connect(func() -> void: _assign_selected_hero(1))
+	act_row2.add_child(h1_btn)
+
+	var h2_btn := Button.new()
+	h2_btn.text = "Mettre en Héros 2"
+	h2_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h2_btn.pressed.connect(func() -> void: _assign_selected_hero(2))
+	act_row2.add_child(h2_btn)
+
+	info_team = Label.new()
+	info_team.add_theme_font_size_override("font_size", 13)
+	info_team.modulate = Color("#B8D0EC")
+	info_team.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	info_v.add_child(info_team)
+
+	play_arena_btn = Button.new()
+	play_arena_btn.text = "JOUER DANS CETTE ARÈNE ! (Entrée)"
+	play_arena_btn.add_theme_font_size_override("font_size", 16)
+	play_arena_btn.add_theme_stylebox_override("normal", _make_card_style(Color("#15803D"), Color("#4ADE80"), 2))
+	play_arena_btn.pressed.connect(_toggle_arena_play_mode)
+	info_v.add_child(play_arena_btn)
+
+	# ── Carrousel Horizontal en Bas ──────────────────────────────────────────
+	var car_panel := PanelContainer.new()
+	car_panel.anchor_left = 0.015
+	car_panel.anchor_right = 0.985
+	car_panel.anchor_top = 0.72
+	car_panel.anchor_bottom = 0.98
+	car_panel.add_theme_stylebox_override("panel", _make_card_style(Color(0.06, 0.09, 0.15, 0.92), Color("#475876"), 2))
+	gallery_ui_root.add_child(car_panel)
+
+	var car_v := VBoxContainer.new()
+	car_v.add_theme_constant_override("separation", 6)
+	car_panel.add_child(car_v)
+
+	var nav_head := HBoxContainer.new()
+	car_v.add_child(nav_head)
+
+	page_label = Label.new()
+	page_label.add_theme_font_size_override("font_size", 14)
+	page_label.modulate = Color("#FFD43B")
+	page_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	nav_head.add_child(page_label)
+
+	var hint_lbl := Label.new()
+	hint_lbl.text = "Flèches ← / → : Carrousel | Clic carte : Aperçu 3D | Entrée : Jouer dans l'Arène !"
+	hint_lbl.add_theme_font_size_override("font_size", 13)
+	hint_lbl.modulate = Color("#B8C5D6")
+	nav_head.add_child(hint_lbl)
+
+	var car_row := HBoxContainer.new()
+	car_row.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	car_row.add_theme_constant_override("separation", 8)
+	car_v.add_child(car_row)
+
+	var prev_btn := Button.new()
+	prev_btn.text = "◀"
+	prev_btn.custom_minimum_size = Vector2(46, 0)
+	prev_btn.add_theme_font_size_override("font_size", 22)
+	prev_btn.pressed.connect(func() -> void: _step_selection(-1))
+	car_row.add_child(prev_btn)
+
+	for i in range(VISIBLE_CARDS):
+		var cbtn := Button.new()
+		cbtn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		cbtn.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		cbtn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		cbtn.add_theme_font_size_override("font_size", 14)
+		var slot := i
+		cbtn.pressed.connect(func() -> void: _on_card_clicked(slot))
+		car_row.add_child(cbtn)
+		card_buttons.append(cbtn)
+
+	var next_btn := Button.new()
+	next_btn.text = "▶"
+	next_btn.custom_minimum_size = Vector2(46, 0)
+	next_btn.add_theme_font_size_override("font_size", 22)
+	next_btn.pressed.connect(func() -> void: _step_selection(1))
+	car_row.add_child(next_btn)
+
+	# ── HUD Mode Arène Jouable (quand on lance l'arène depuis la Galerie) ───
+	arena_hud_root = Control.new()
+	arena_hud_root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	arena_hud_root.visible = false
+	canvas.add_child(arena_hud_root)
+
+	var ah_panel := PanelContainer.new()
+	ah_panel.anchor_left = 0.02
+	ah_panel.anchor_right = 0.98
+	ah_panel.offset_top = 12
+	ah_panel.offset_bottom = 72
+	ah_panel.add_theme_stylebox_override("panel", _make_card_style(Color(0.08, 0.11, 0.18, 0.88), Color("#4ADE80"), 2))
+	arena_hud_root.add_child(ah_panel)
+
+	var ah_row := HBoxContainer.new()
+	ah_row.add_theme_constant_override("separation", 14)
+	ah_panel.add_child(ah_row)
+
+	arena_hp_label = Label.new()
+	arena_hp_label.add_theme_font_size_override("font_size", 18)
+	arena_hp_label.modulate = Color("#FFD43B")
+	arena_hp_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ah_row.add_child(arena_hp_label)
+
+	var back_btn := Button.new()
+	back_btn.text = "Retour Galerie Carrousel (Échap)"
+	back_btn.pressed.connect(_toggle_arena_play_mode)
+	ah_row.add_child(back_btn)
+
+
+func _add_tab_btn(parent: Node, tab_id: String, label_txt: String, col: Color) -> void:
+	var btn := Button.new()
+	btn.text = label_txt
+	btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	btn.add_theme_stylebox_override("normal", _make_card_style(col.darkened(0.65), col, 2))
+	btn.pressed.connect(func() -> void: _select_tab(tab_id))
+	parent.add_child(btn)
+	tab_buttons[tab_id] = btn
+
+
+func _select_tab(tab_id: String) -> void:
+	active_tab = tab_id
+	selected_idx = 0
+	carousel_offset = 0
+	filtered_items.clear()
+
+	if tab_id == "scenes":
+		filtered_items = all_scenes.duplicate()
+	elif tab_id == "all":
+		filtered_items = all_characters.duplicate()
+	else:
+		for c in all_characters:
+			if str(c.get("category", "")) == tab_id:
+				filtered_items.append(c)
+
+	for tid in tab_buttons.keys():
+		var b: Button = tab_buttons[tid]
+		b.modulate = Color(1.2, 1.2, 1.2, 1.0) if tid == tab_id else Color(0.78, 0.82, 0.90, 1.0)
+
+	_refresh_selection()
+
+
+func _step_selection(delta_idx: int) -> void:
+	if filtered_items.is_empty():
+		return
+	selected_idx = posmod(selected_idx + delta_idx, filtered_items.size())
+	if selected_idx < carousel_offset:
+		carousel_offset = selected_idx
+	elif selected_idx >= carousel_offset + VISIBLE_CARDS:
+		carousel_offset = selected_idx - VISIBLE_CARDS + 1
+	carousel_offset = clampi(carousel_offset, 0, maxi(0, filtered_items.size() - VISIBLE_CARDS))
+	_refresh_selection()
+
+
+func _on_card_clicked(slot: int) -> void:
+	var idx := carousel_offset + slot
+	if idx >= 0 and idx < filtered_items.size():
+		selected_idx = idx
+		_refresh_selection()
+
+
+func _refresh_selection() -> void:
+	if filtered_items.is_empty():
+		return
+	var item: Dictionary = filtered_items[selected_idx]
+
+	if active_tab == "scenes":
+		selected_scene_id = str(item.get("id", "galaxie_hangar"))
+		scene_builder.build_scene(selected_scene_id, world_env)
+		info_badge.text = "SCÈNE 3D (%d / %d)" % [selected_idx + 1, filtered_items.size()]
+		info_title.text = str(item.get("name", "Scène"))
+		info_power.text = "Thème : " + str(item.get("category", "")).capitalize()
+		info_quote.text = str(item.get("tagline", ""))
+		_spawn_showcase_pair(hero1_cfg, hero2_cfg)
+	else:
+		var cat_id := str(item.get("category", "galaxie"))
+		info_badge.text = "HÉROS #%d / %d  •  %s" % [selected_idx + 1, filtered_items.size(), cat_id.to_upper()]
+		info_title.text = str(item.get("name", "Héros"))
+		info_power.text = "Pouvoir : %s  |  Arme : %s" % [str(item.get("power", "")), str(item.get("weapon", "aucune"))]
+		info_quote.text = "« %s »" % str(item.get("catchphrase", ""))
+		_spawn_showcase_single(item)
+
+	info_team.text = "Équipe Arène : %s  VS  %s\nScène active : %s" % [
+		str(hero1_cfg.get("name", "Léo")),
+		str(hero2_cfg.get("name", "Zara")),
+		_scene_name(selected_scene_id)
+	]
+
+	_refresh_carousel_cards()
+
+
+func _scene_name(sid: String) -> String:
+	for s in all_scenes:
+		if str(s.get("id", "")) == sid:
+			return str(s.get("name", sid))
+	return sid
+
+
+func _refresh_carousel_cards() -> void:
+	page_label.text = "Sélection : %d / %d" % [selected_idx + 1, filtered_items.size()]
+	for i in range(VISIBLE_CARDS):
+		var btn: Button = card_buttons[i]
+		var idx := carousel_offset + i
+		if idx < filtered_items.size():
+			btn.visible = true
+			var it: Dictionary = filtered_items[idx]
+			var is_sel := (idx == selected_idx)
+			var col_hex := str(it.get("primary_color", it.get("accent_color", "#38BDF8")))
+			var accent_col := Color(col_hex)
+			var bg := accent_col.darkened(0.55) if is_sel else Color(0.11, 0.15, 0.24, 0.92)
+			var border := Color("#FFD43B") if is_sel else accent_col.lightened(0.15)
+			btn.add_theme_stylebox_override("normal", _make_card_style(bg, border, 3 if is_sel else 1))
+			if active_tab == "scenes":
+				btn.text = "%d. %s\n[%s]" % [idx + 1, str(it.get("name", "")), str(it.get("category", ""))]
+			else:
+				btn.text = "%s\n(%s)" % [str(it.get("name", "")), str(it.get("power", ""))]
+		else:
+			btn.visible = false
+
+
+func _clear_showcase_chars() -> void:
+	if is_instance_valid(showcase_hero):
+		showcase_hero.queue_free()
+		showcase_hero = null
+	if is_instance_valid(showcase_partner):
+		showcase_partner.queue_free()
+		showcase_partner = null
+
+
+func _spawn_showcase_single(cfg: Dictionary) -> void:
+	_clear_showcase_chars()
+	showcase_hero = BrickCharScript.new()
+	add_child(showcase_hero)
+	showcase_hero.setup(cfg)
+	showcase_hero.position = Vector3(-1.1, 0.25, 0.4)
+	showcase_hero.rotation.y = PI
+	showcase_hero.set_saber_ignited(true)
+	showcase_hero.set_action(str(cfg.get("signature_action", "hero_super_pose")), true)
+
+
+func _spawn_showcase_pair(cfg1: Dictionary, cfg2: Dictionary) -> void:
+	_clear_showcase_chars()
+	if not cfg1.is_empty():
+		showcase_hero = BrickCharScript.new()
+		add_child(showcase_hero)
+		showcase_hero.setup(cfg1)
+		showcase_hero.position = Vector3(-2.1, 0.25, 0.2)
+		showcase_hero.rotation_degrees.y = -90.0
+		showcase_hero.set_saber_ignited(true)
+		showcase_hero.set_action(str(cfg1.get("signature_action", "guard")), true)
+	if not cfg2.is_empty():
+		showcase_partner = BrickCharScript.new()
+		add_child(showcase_partner)
+		showcase_partner.setup(cfg2)
+		showcase_partner.position = Vector3(2.1, 0.25, 0.2)
+		showcase_partner.rotation_degrees.y = 90.0
+		showcase_partner.set_saber_ignited(true)
+		showcase_partner.set_action(str(cfg2.get("signature_action", "guard")), true)
+
+
+func _assign_selected_hero(slot: int) -> void:
+	if active_tab == "scenes" or filtered_items.is_empty():
+		return
+	var item: Dictionary = filtered_items[selected_idx]
+	if slot == 1:
+		hero1_cfg = item
+	else:
+		hero2_cfg = item
+	_refresh_selection()
+
+
+func _cycle_hero_action() -> void:
+	if not is_instance_valid(showcase_hero):
+		return
+	action_cycle_idx = (action_cycle_idx + 1) % DEMO_ACTIONS.size()
+	var act: String = DEMO_ACTIONS[action_cycle_idx]
+	showcase_hero.set_action(act, true)
+	info_power.text = "Mouvement testé : " + act
+
+
+func _play_selected_voice() -> void:
+	if filtered_items.is_empty() or not voice_client:
+		return
+	var item: Dictionary = filtered_items[selected_idx]
+	var cid: String = str(item.get("id", "leo"))
+	var project_dir := ProjectSettings.globalize_path("res://")
+	var pre_mp3 := project_dir.path_join("../renders/voices/gallery/%s.mp3" % cid)
+	var pre_wav := project_dir.path_join("../renders/voices/gallery/%s.wav" % cid)
+	var role := str(item.get("voice_role", "leo"))
+	if voice_client.play_audio_file(pre_mp3, role):
+		return
+	if voice_client.play_audio_file(pre_wav, role):
+		return
+	var txt := str(item.get("catchphrase", item.get("tagline", "")))
+	voice_client.speak_live(role, txt)
+
+
+func _toggle_arena_play_mode() -> void:
+	arena_play_mode = not arena_play_mode
+	gallery_ui_root.visible = not arena_play_mode
+	arena_hud_root.visible = arena_play_mode
+	if arena_play_mode:
+		hero1_hp = 100
+		hero2_hp = 100
+		_spawn_showcase_pair(hero1_cfg, hero2_cfg)
+		_update_arena_hud()
+	else:
+		_refresh_selection()
+
+
+func _update_arena_hud() -> void:
+	arena_hp_label.text = "%s : %d/100 PV   VS   %s : %d/100 PV   |   ZQSD : Bouger | Espace (x2) : Saut | F : Coup (-5 PV)" % [
+		str(hero1_cfg.get("name", "Héros 1")), hero1_hp,
+		str(hero2_cfg.get("name", "Héros 2")), hero2_hp,
+	]
+
+
+func _open_duel_scene() -> void:
+	get_tree().change_scene_to_file("res://scenes/DuelDemo.tscn")
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo:
+		if arena_play_mode:
+			if event.keycode == KEY_ESCAPE:
+				_toggle_arena_play_mode()
+			elif event.keycode == KEY_R:
+				hero1_hp = 100
+				hero2_hp = 100
+				_update_arena_hud()
+			return
+		match event.keycode:
+			KEY_LEFT:
+				_step_selection(-1)
+			KEY_RIGHT:
+				_step_selection(1)
+			KEY_V:
+				_play_selected_voice()
+			KEY_M:
+				_cycle_hero_action()
+			KEY_ENTER, KEY_KP_ENTER:
+				_toggle_arena_play_mode()
+			KEY_D:
+				_open_duel_scene()
+
+
+func _process(delta: float) -> void:
+	scene_builder.step_animation(delta)
+	if is_instance_valid(showcase_hero):
+		showcase_hero.update_animation(delta)
+		if not arena_play_mode and active_tab != "scenes":
+			turntable_angle += delta * 0.55
+			showcase_hero.rotation.y = PI + sin(turntable_angle) * 0.65
+	if is_instance_valid(showcase_partner):
+		showcase_partner.update_animation(delta)
+
+	if not arena_play_mode:
+		var cam_t := Vector3(-0.35, 1.35, 0.2) if active_tab != "scenes" else Vector3(0.0, 1.6, -1.2)
+		var cam_p := Vector3(0.45, 2.25, 4.9) if active_tab != "scenes" else Vector3(sin(turntable_angle * 0.35) * 1.4, 4.2, 9.2)
+		camera.position = camera.position.lerp(cam_p, clampf(delta * 4.0, 0.0, 1.0))
+		camera.look_at(cam_t, Vector3.UP)
+
+
+func _physics_process(delta: float) -> void:
+	if not arena_play_mode or not is_instance_valid(showcase_hero):
+		return
+	var mx := 0.0
+	var mz := 0.0
+	if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_Q) or Input.is_key_pressed(KEY_LEFT): mx -= 1.0
+	if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT): mx += 1.0
+	if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_Z) or Input.is_key_pressed(KEY_UP): mz -= 1.0
+	if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN): mz += 1.0
+	var mv := Vector3(mx, 0.0, mz)
+	if mv.length() > 1.0:
+		mv = mv.normalized()
+
+	showcase_hero.velocity.x = lerpf(showcase_hero.velocity.x, mv.x * 6.5, clampf(delta * 14.0, 0.0, 1.0))
+	showcase_hero.velocity.z = lerpf(showcase_hero.velocity.z, mv.z * 6.5, clampf(delta * 14.0, 0.0, 1.0))
+	if showcase_hero.is_on_floor():
+		jumps_left = 2
+	var jnow := Input.is_key_pressed(KEY_SPACE) or Input.is_joy_button_pressed(0, JOY_BUTTON_A)
+	if jnow and not jump_held and jumps_left > 0:
+		showcase_hero.velocity.y = 10.4 if jumps_left == 2 else 9.8
+		if jumps_left == 1:
+			flip_timer = 0.55
+		jumps_left -= 1
+	jump_held = jnow
+	if not showcase_hero.is_on_floor():
+		showcase_hero.velocity.y -= 21.0 * delta
+	showcase_hero.move_and_slide()
+	showcase_hero.position.x = clampf(showcase_hero.position.x, -10.0, 10.0)
+	showcase_hero.position.z = clampf(showcase_hero.position.z, -5.5, 5.5)
+
+	if mv.length() > 0.12:
+		showcase_hero.rotation.y = lerp_angle(showcase_hero.rotation.y, atan2(-mv.x, -mv.z), clampf(delta * 10.0, 0.0, 1.0))
+
+	if (Input.is_key_pressed(KEY_F) or Input.is_joy_button_pressed(0, JOY_BUTTON_X)) and attack_timer <= 0.0:
+		attack_timer = 0.80
+		showcase_hero.set_action("slash_diag_120", true)
+		if is_instance_valid(showcase_partner) and showcase_hero.position.distance_to(showcase_partner.position) < 2.9:
+			hero2_hp = maxi(0, hero2_hp - 5)
+			showcase_partner.set_action("knockback", true)
+			_update_arena_hud()
+
+	attack_timer = maxf(0.0, attack_timer - delta)
+	flip_timer = maxf(0.0, flip_timer - delta)
+	if attack_timer <= 0.0:
+		if flip_timer > 0.0:
+			showcase_hero.set_action("jump_flip")
+		elif mv.length() > 0.15:
+			showcase_hero.set_action("run")
+		else:
+			showcase_hero.set_action("guard")
+
+	if is_instance_valid(showcase_partner):
+		showcase_partner.look_at(Vector3(showcase_hero.position.x, showcase_partner.position.y, showcase_hero.position.z), Vector3.UP)
+
+	var desired := showcase_hero.position + Vector3(0.0, 3.2, 6.4)
+	camera.position = camera.position.lerp(desired, clampf(delta * 6.0, 0.0, 1.0))
+	camera.look_at(showcase_hero.position + Vector3(0.0, 1.3, 0.0), Vector3.UP)

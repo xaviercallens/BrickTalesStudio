@@ -125,24 +125,24 @@ func _add_stud_grid_multimesh(parent: Node3D, origin: Vector3, nx: int, nz: int,
 
 
 func _build_dark_studded_hangar_floor() -> void:
-	# Sol de hangar spatial en ABS gris-bleu nuit brillant (fait ressortir les couleurs vives et sabres LED !)
-	var hangar_floor := BrickMat.abs_plastic(Color("#1E2430"), 0.14, 0.10, 0.0, 0.96)
-	var border_steel := BrickMat.abs_plastic(Color("#2D3545"), 0.18, 0.12, 0.0, 0.90)
+	# Sol de hangar spatial en ABS gris-bleu lumineux (bien lisible tout en reflétant les sabres LED !)
+	var hangar_floor := BrickMat.abs_plastic(Color("#3D4E68"), 0.10, 0.13, 0.0, 0.92)
+	var border_steel := BrickMat.abs_plastic(Color("#546785"), 0.14, 0.14, 0.0, 0.88)
 	_add_solid_brick(self, Vector3(0.0, -0.35, 0.0), Vector3(24.0, 0.7, 16.0), hangar_floor, true)
 	_add_stud_grid_multimesh(self, Vector3(0.0, 0.064, 0.0), 30, 20, 0.8, hangar_floor)
 
 	_add_solid_brick(self, Vector3(0.0, 0.15, -7.2), Vector3(22.4, 0.3, 1.2), border_steel, true)
 	_add_solid_brick(self, Vector3(0.0, 0.15, 7.2), Vector3(22.4, 0.3, 1.2), border_steel, true)
 	for ix in range(-4, 5):
-		_add_ldraw_prop(self, "res://artifacts/meshes/brick_2x4.obj", Vector3(ix * 2.4, 0.0, -6.4), Color("#364052"), Vector3.ZERO, 1.0)
-		_add_ldraw_prop(self, "res://artifacts/meshes/slope_2x2.obj", Vector3(ix * 2.4 + 1.1, 0.0, -6.2), Color("#252D3B"), Vector3(0.0, 180.0, 0.0), 1.0)
+		_add_ldraw_prop(self, "res://artifacts/meshes/brick_2x4.obj", Vector3(ix * 2.4, 0.0, -6.4), Color("#637694"), Vector3.ZERO, 1.0)
+		_add_ldraw_prop(self, "res://artifacts/meshes/slope_2x2.obj", Vector3(ix * 2.4 + 1.1, 0.0, -6.2), Color("#4A5D7A"), Vector3(0.0, 180.0, 0.0), 1.0)
 
 
 func _build_reflective_duel_bridge() -> void:
-	# Pont central miroir obsidienne (reflète magnifiquement les lames cyan et cramoisi !)
-	var bridge_obsidian := BrickMat.abs_plastic(Color("#131822"), 0.24, 0.07, 0.0, 0.98)
-	var trim_gold := BrickMat.abs_plastic(Color("#F0B429"), 0.15, 0.11, 0.12)
-	var plat_mat := BrickMat.abs_plastic(Color("#273040"), 0.14, 0.11, 0.0, 0.92)
+	# Pont central gris-bleu satiné lumineux (personnages très visibles + beaux reflets des lames !)
+	var bridge_obsidian := BrickMat.abs_plastic(Color("#2D3D56"), 0.16, 0.10, 0.0, 0.95)
+	var trim_gold := BrickMat.abs_plastic(Color("#F6C034"), 0.14, 0.11, 0.18)
+	var plat_mat := BrickMat.abs_plastic(Color("#4A5D7A"), 0.12, 0.13, 0.0, 0.90)
 
 	_add_solid_brick(self, Vector3(0.0, 0.125, 0.0), Vector3(11.2, 0.25, 4.4), bridge_obsidian, true)
 	_add_solid_brick(self, Vector3(0.0, 0.27, -2.15), Vector3(11.2, 0.08, 0.22), trim_gold, false)
@@ -163,11 +163,22 @@ func _build_reflective_duel_bridge() -> void:
 
 
 func _build_glowing_hangar_arches() -> void:
-	# Architecture inspirée des photos Light My Bricks : piliers sombres, néons ambre/orange et portail violet !
-	var wall_dark := BrickMat.abs_plastic(Color("#252C3A"), 0.16, 0.14)
-	var accent_red := BrickMat.abs_plastic(Color("#D62828"), 0.06, 0.12)
-	var glow_amber := BrickMat.plasma_glow(Color("#FF7E1A"), 4.6)
-	var glow_purple := BrickMat.plasma_glow(Color("#A638FF"), 4.8)
+	# Architecture Hangar Spatial lumineux : piliers acier clair, bandeaux plafond, néons ambre et portail violet !
+	var wall_dark := BrickMat.abs_plastic(Color("#495B76"), 0.14, 0.15)
+	var accent_red := BrickMat.abs_plastic(Color("#DE2D2D"), 0.06, 0.12)
+	var glow_amber := BrickMat.plasma_glow(Color("#FF922B"), 4.2)
+	var glow_purple := BrickMat.plasma_glow(Color("#B554FF"), 4.4)
+	var glow_ceiling := BrickMat.plasma_glow(Color("#DDEEFF"), 2.4)
+
+	# Bandeaux lumineux de hangar au-dessus du pont pour éclairer nettement Léo, Zara et BRIK-2
+	for lx in [-3.4, 3.4]:
+		_add_solid_brick(self, Vector3(lx, 5.25, -5.08), Vector3(2.8, 0.18, 0.12), glow_ceiling, false)
+		var bay_light := OmniLight3D.new()
+		bay_light.light_color = Color("#EEF5FF")
+		bay_light.light_energy = 2.4
+		bay_light.omni_range = 13.0
+		bay_light.position = Vector3(lx, 5.4, 1.8)
+		add_child(bay_light)
 
 	for sx in [-6.8, 6.8]:
 		_add_solid_brick(self, Vector3(sx, 2.5, -5.8), Vector3(1.6, 5.0, 1.6), wall_dark, true)

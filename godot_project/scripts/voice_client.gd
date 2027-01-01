@@ -19,6 +19,7 @@ var current_speaker_id: String = ""
 var _pending_speak_speaker: String = ""
 
 var _player: AudioStreamPlayer
+var _chirp_player: AudioStreamPlayer
 var _health_http: HTTPRequest
 var _speak_http: HTTPRequest
 var _story_http: HTTPRequest
@@ -30,6 +31,11 @@ func _ready() -> void:
 	_player.volume_db = 0.0
 	_player.finished.connect(_on_audio_finished)
 	add_child(_player)
+
+	_chirp_player = AudioStreamPlayer.new()
+	_chirp_player.name = "DroidChirpPlayer"
+	_chirp_player.volume_db = -4.0
+	add_child(_chirp_player)
 
 	_health_http = HTTPRequest.new()
 	_health_http.name = "HealthHTTP"
@@ -79,16 +85,32 @@ func is_speaking() -> bool:
 
 
 func play_wav_file(abs_path: String, speaker_id: String = "") -> bool:
+	return play_audio_file(abs_path, speaker_id)
+
+
+func play_audio_file(abs_path: String, speaker_id: String = "") -> bool:
 	if not enabled:
 		return false
 	if abs_path.is_empty() or not FileAccess.file_exists(abs_path):
 		return false
-	var wav: AudioStreamWAV = AudioStreamWAV.load_from_file(abs_path)
-	if wav == null:
+	var stream: AudioStream = null
+	if abs_path.to_lower().ends_with(".mp3"):
+		stream = AudioStreamMP3.load_from_file(abs_path)
+	else:
+		stream = AudioStreamWAV.load_from_file(abs_path)
+	if stream == null:
 		return false
 	_player.stop()
-	_player.stream = wav
+	_player.stream = stream
 	current_speaker_id = speaker_id
+	if speaker_id == "brik2" and _chirp_player:
+		var project_dir := ProjectSettings.globalize_path("res://")
+		var chirp_path := project_dir.path_join("../renders/voices/brik2_chirp.wav")
+		if FileAccess.file_exists(chirp_path):
+			var cstream := AudioStreamWAV.load_from_file(chirp_path)
+			if cstream:
+				_chirp_player.stream = cstream
+				_chirp_player.play()
 	_player.play()
 	voice_started.emit(speaker_id)
 	return true
@@ -102,19 +124,24 @@ func play_shot_voice(shot: Dictionary, cache_subdir: String = "duel_3min") -> vo
 	if dialogue.is_empty():
 		return
 
-	# 1. Chemin audio explicite (histoires IA générées en direct)
+	# 1. Chemin audio explicite (histoires IA générées en direct : MP3 ou WAV)
 	var explicit_path: String = str(shot.get("audio_path", ""))
-	if not explicit_path.is_empty() and play_wav_file(explicit_path, speaker_id):
+	if not explicit_path.is_empty() and play_audio_file(explicit_path, speaker_id):
 		return
 
-	# 2. Cache pré-calculé (renders/voices/<cache_subdir>/shot_XX.wav)
+	# 2. Cache pré-calculé (préfère le MP3 HD natif sans ré-encodage, sinon WAV)
 	var sid: int = int(shot.get("id", 0))
 	if sid > 0 and not cache_subdir.is_empty():
 		var project_dir: String = ProjectSettings.globalize_path("res://")
+		var cached_mp3: String = project_dir.path_join(
+			"../renders/voices/%s/shot_%02d.mp3" % [cache_subdir, sid]
+		)
+		if play_audio_file(cached_mp3, speaker_id):
+			return
 		var cached_wav: String = project_dir.path_join(
 			"../renders/voices/%s/shot_%02d.wav" % [cache_subdir, sid]
 		)
-		if play_wav_file(cached_wav, speaker_id):
+		if play_audio_file(cached_wav, speaker_id):
 			return
 
 	# 3. Synthèse live via serveur Python local (si actif)

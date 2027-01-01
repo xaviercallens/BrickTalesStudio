@@ -18,13 +18,23 @@
 
 ---
 
-## Galerie — Ce que tu peux déjà faire dans BrickTales Studio
+## Galerie — 100 Personnages, 10 Scènes 3D & Carrousel Interactif
 
-| Sabres LED Polycarbonate (4 couleurs) | Pouvoir de la Force : Saisir & Jeter des objets ! |
+![Galerie interactive BrickTales Studio avec catégories et carrousel 3D](docs/images/gallery_carousel_ui.jpg)
+
+| Les 10 Scènes 3D LEGO (54 pièces LDraw CC BY 4.0) |
+| :---: |
+| ![Les 10 scènes 3D LEGO open-source](docs/images/all_10_scenes_sheet.jpg) |
+
+| Les 100 Personnages Pré-générés (6 Catégories Thématiques) |
+| :---: |
+| ![Les 100 personnages LEGO en 6 catégories](docs/images/all_100_characters_6cats_sheet.jpg) |
+
+| Duel 3D Éclairci + Points de Vie (`100 PV`, `-5 PV/coup`) | Sabres LED Polycarbonate (4 couleurs) |
 | :---: | :---: |
-| ![Vitrine des sabres laser LED en briques](docs/images/sabers_led_showcase.jpg) | ![Lévitation télékinétique d'une caisse LEGO avec la Force](docs/images/force_telekinesis.jpg) |
-| **Grands Sauts Héroïques Jedi (Double-Saut)** | **Arène Hangar Spatial & Portail Violet** |
-| ![Grand saut Jedi par-dessus le pont](docs/images/high_force_jump.jpg) | ![Vue d'ensemble du Hangar Spatial en briques](docs/images/arena_overview.jpg) |
+| ![Duel éclairci avec barres de vie 100 PV](docs/images/duel_100pv_bright.jpg) | ![Vitrine des sabres laser LED en briques](docs/images/sabers_led_showcase.jpg) |
+| **Pouvoir de la Force : Saisir & Jeter des objets !** | **Grands Sauts Héroïques Jedi (Double-Saut)** |
+| ![Lévitation télékinétique d'une caisse LEGO avec la Force](docs/images/force_telekinesis.jpg) | ![Grand saut Jedi par-dessus le pont](docs/images/high_force_jump.jpg) |
 
 ### Analyse Mouvements & Transitions Fluides (QA Vidéo 10 FPS)
 
@@ -47,12 +57,13 @@ git clone https://github.com/xaviercallens/BrickTalesStudio.git
 cd BrickTalesStudio
 ```
 
-### 3. Lancer le Studio Vocal (Voix Françaises + Conteur IA + Mode Jeu) !
-- **Sous Windows (recommandé — avec les voix françaises et le Conteur IA) :** double-cliquez sur **`lancer_studio_vocal.cmd`** !
-  - Prépare automatiquement les 3 voix françaises de **Léo**, **Capitaine Zara** et **BRIK-2** (*avec effet droïde bip-boup*), démarre le serveur Conteur IA local (`127.0.0.1:8745`) et ouvre le théâtre 3D Godot.
-- **Sans Python (mode silencieux 100 % Godot seul) :** double-cliquez sur `lancer_demo_combat_3min.cmd` ou lancez :
+### 3. Lancer la Galerie 100 Héros & 10 Scènes OU le Studio Vocal !
+- **Galerie Carrousel 100 Héros & 10 Scènes :** double-cliquez sur **`lancer_galerie_100_heros.cmd`** (ou touche **`C`** dans le duel) pour parcourir les **6 catégories** (*Galaxie & Sabres, Monde Cubique, Corsaires & Trésors, Ingénieurs & Fusées, Super-Héros, Rigolos « Super Génial »*), choisir parmi **10 scènes 3D**, écouter les **voix françaises HD** (`V`), tester les mouvements (`M`) et **jouer immédiatement dans l'arène** (`Entrée`) !
+- **Studio Vocal (Duel 3 min + Conteur IA + Voix FR HD) :** double-cliquez sur **`lancer_studio_vocal.cmd`** !
+  - Prépare automatiquement les 3 voix françaises naturelles HD (**Remy HD**, **Vivienne HD**, **Eloise** + doux *bip-boup*), démarre le serveur Conteur IA local (`127.0.0.1:8745`) et ouvre le théâtre 3D Godot.
+- **Sans Python (mode 100 % Godot seul) :** double-cliquez sur `lancer_demo_combat_3min.cmd` ou lancez :
 ```bash
-godot --path godot_project scenes/DuelDemo.tscn
+godot --path godot_project scenes/StudioGallery.tscn
 ```
 
 ### Commandes (Manette USB ou Clavier)
@@ -75,7 +86,7 @@ godot --path godot_project scenes/DuelDemo.tscn
 
 ## Inventer ta propre histoire (à la voix ou sans programmer !)
 
-- **En direct dans Godot (`H`) :** appuie sur **`H`** pendant le film, écris ou dicte (`Win+H`) ton idée (ex. *« Léo et BRIK-2 utilisent la Force pour construire un pont spatial et aider Zara »*) : le **Conteur IA filtré enfant** (`story_engine/voice_director_server.py` : Ollama local / Mistral / Gemini + repli hors-ligne) crée 4 plans 3D et synthétise les **3 voix françaises** (`fr-FR-HenriNeural`, `fr-FR-DeniseNeural`, `fr-FR-EloiseNeural` + DSP droïde *bip-boup*, ou repli 100 % hors-ligne Windows SAPI5).
+- **En direct dans Godot (`H`) :** appuie sur **`H`** pendant le film, écris ou dicte (`Win+H`) ton idée (ex. *« Léo et BRIK-2 utilisent la Force pour construire un pont spatial et aider Zara »*) : le **Conteur IA filtré enfant** (`story_engine/voice_director_server.py` : Ollama local / Mistral / Gemini + repli hors-ligne) crée 4 plans 3D et synthétise les **3 voix françaises naturelles HD** (`fr-FR-RemyMultilingualNeural`, `fr-FR-VivienneMultilingualNeural`, `fr-FR-EloiseNeural` + doux *bip-boup* sans timbre métallique — 3 préréglages disponibles via `BRICKTALES_VOICE_PRESET=naturel_hd|classique|francophonie`, ou repli 100 % hors-ligne Windows SAPI5).
 - **Ou en éditant un fichier JSON :** voir [story_engine/examples/duel_3min.json](story_engine/examples/duel_3min.json) ou [mission_sable_etoile.json](story_engine/examples/mission_sable_etoile.json).
 ```bash
 python story_engine/director.py story_engine/examples/duel_3min.json
@@ -89,7 +100,7 @@ python story_engine/voice_director_server.py --prerender-duel
 Voir le détail complet dans [docs/ROADMAP.md](docs/ROADMAP.md) et [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md) :
 
 - [x] **Étape 1 (`v0.1` → `v0.4`) :** 27 vraies pièces **LDraw CC BY 4.0**, personnages articulés, shader plastique ABS verni & sabres LED polycarbonate, **Jolt Physics**, transitions fluides du 2e ordre, **Coup Laser 120° rentrant**, **Grands Double-Sauts**, **Pouvoir de la Force (saisir & jeter des objets)**, démo chorégraphiée de 3:00 exactes, mode jeu manette USB et **studio QA vidéo 10 FPS**.
-- [x] **Étape 2 (`v0.5`) :** **Voix françaises multi-personnages & Conteur IA sécurisé enfant** (`lancer_studio_vocal.cmd`) : 3 voix distinctes (Léo, Zara, BRIK-2 avec DSP *bip-boup*), cascade TTS neurale + repli hors-ligne SAPI5, Conteur IA local (Ollama / Mistral / Gemini + repli hors-ligne), filtrage strict tout public et barre « Histoire IA (`H`) » en direct dans Godot 4.7 !
+- [x] **Étape 2 (`v0.5` → `v0.7`) :** **Voix françaises naturelles HD, Conteur IA enfant, 100 Personnages & 10 Scènes 3D avec Galerie Carrousel** (`lancer_galerie_100_heros.cmd` & `lancer_studio_vocal.cmd`) : 54 pièces officielles LDraw CC BY 4.0, 100 héros en 6 univers (*Galaxie, Cubique, Corsaires, Ingénieurs, Super-Héros, Rigolos Super Génial*), 10 scènes 3D jouables, résolveur narratif vocal automatique, voix naturelles HD sans effet métallique (Remy/Vivienne/Eloise), décor éclairci, **Points de Vie (`100 PV`, `-5 PV/coup`)**, transitions $C^2$ et QA images + courtes vidéos 10 FPS !
 - [ ] **Étape 3a :** Caméras cinéma avancées (`PhantomCamera`), fonderie `.glb` (LDraw / Blender) et mode co-op 2 joueurs (2 manettes USB).
 - [ ] **Étape 3b (Physique & Cerveau JEPA) :** Migration vers `Skeleton3D` + `SpringBoneSimulator3D` (cape/inertie) + `SkeletonIK3D` (parades adaptatives & pieds sur marches) et pont WebSocket léger **EB-JEPA** (avec repli heuristique pur GDScript).
 - [ ] **Étape 4 :** **Consignes vocales en direct** au micro (*« Léo, saute sur le pont et soulève la caisse ! »*) exécutées immédiatement en 3D.

@@ -1,0 +1,39 @@
+{
+  "_comment": "Profils vocaux français naturels (sans pitch-shift métallique). Change simplement 'edge_voice' parmi : fr-FR-RemyMultilingualNeural, fr-FR-VivienneMultilingualNeural, fr-FR-EloiseNeural, fr-FR-DeniseNeural, fr-FR-HenriNeural, fr-FR-YvesNeural, fr-BE-CharlineNeural, fr-CA-AntoineNeural.",
+  "leo": {
+    "display_name": "Léo le Chevalier",
+    "edge_voice": "fr-FR-RemyMultilingualNeural",
+    "edge_pitch": "+0Hz",
+    "edge_rate": "+3%",
+    "google_voice": "fr-FR-Neural2-B",
+    "google_pitch": 0.0,
+    "google_rate": 1.03,
+    "sapi_rate": 1,
+    "sapi_pitch_ratio": 0.94,
+    "droid_fx": false
+  },
+  "zara": {
+    "display_name": "Capitaine Zara",
+    "edge_voice": "fr-FR-VivienneMultilingualNeural",
+    "edge_pitch": "+0Hz",
+    "edge_rate": "+2%",
+    "google_voice": "fr-FR-Neural2-C",
+    "google_pitch": 0.0,
+    "google_rate": 1.02,
+    "sapi_rate": 1,
+    "sapi_pitch_ratio": 1.0,
+    "droid_fx": false
+  },
+  "brik2": {
+    "display_name": "BRIK-2 le Droïde",
+    "edge_voice": "fr-FR-EloiseNeural",
+    "edge_pitch": "+0Hz",
+    "edge_rate": "+4%",
+    "google_voice": "fr-FR-Neural2-D",
+    "google_pitch": 0.0,
+    "google_rate": 1.05,
+    "sapi_rate": 1,
+    "sapi_pitch_ratio": 1.06,
+    "droid_fx": true
+  }
+}

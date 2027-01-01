@@ -37,6 +37,15 @@ var force_btn_was_held: bool = false
 var player_held_object: ForceThrowableScript = null
 var stud_score: int = 0
 
+# Système de Points de Vie (100 PV chacun, -5 PV par coup d'épée laser !)
+const MAX_HP: int = 100
+const SABER_HIT_DAMAGE: int = 5
+var char_hp: Dictionary = {"leo": MAX_HP, "zara": MAX_HP}
+var char_hp_display: Dictionary = {"leo": float(MAX_HP), "zara": float(MAX_HP)}
+var partner_ai_attack_cooldown: float = 2.8
+var duel_winner_id: String = ""
+var hit_banner_timer: float = 0.0
+
 var cam_shake: float = 0.0
 var continuous_spark_cooldown: float = 0.0
 var shot_fx_fired: bool = false
@@ -47,6 +56,11 @@ var act_label: Label
 var timer_label: Label
 var progress_bar: ProgressBar
 var score_label: Label
+var leo_hp_bar: ProgressBar
+var leo_hp_label: Label
+var zara_hp_bar: ProgressBar
+var zara_hp_label: Label
+var hit_banner_label: Label
 var speaker_label: Label
 var dialogue_label: Label
 var mode_btn: Button
@@ -78,6 +92,49 @@ func _ready() -> void:
 	_spawn_cast()
 	_build_hud()
 	_restart_demo()
+	if "--snap-duel" in OS.get_cmdline_user_args():
+		call_deferred("_capture_duel_ui_snap")
+
+
+func _capture_duel_ui_snap() -> void:
+	# Simule un échange en direct pour montrer les barres 100 PV -> 95/90 PV & le décor éclairci !
+	current_shot_idx = 6
+	shot_elapsed = 0.45
+	shot_fx_fired = false
+	_apply_damage("zara", SABER_HIT_DAMAGE, "Coup de sabre")
+	for _i in range(18):
+		await get_tree().process_frame
+	var out_dir := ProjectSettings.globalize_path("res://").path_join("../renders/qa_catalog")
+	DirAccess.make_dir_recursive_absolute(out_dir)
+	var img := get_viewport().get_texture().get_image()
+	img.save_png(out_dir.path_join("ui_duel_100pv.png"))
+	print("[UI-QA] Saved Duel 100PV UI snapshot!")
+	get_tree().quit(0)
+	_maybe_run_qa_snap()
+
+
+func _maybe_run_qa_snap() -> void:
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--qa-snap="):
+			var out_path := arg.substr(10)
+			call_deferred("_do_qa_snap", out_path)
+			return
+
+
+func _do_qa_snap(out_path: String) -> void:
+	# Avance directement au Plan 7 (Coup laser diagonal 120° dans le hangar éclairci, avec PV actifs !)
+	if shots.size() >= 7:
+		current_shot_idx = 6
+		shot_elapsed = 0.35
+		shot_fx_fired = false
+		_apply_shot_ui(shots[6])
+		_apply_damage("zara", SABER_HIT_DAMAGE, "Coup de sabre")
+	for _i in range(22):
+		await get_tree().process_frame
+	var img := get_viewport().get_texture().get_image()
+	img.save_png(out_path)
+	print("[QA-DUEL-SNAP] Saved: ", out_path)
+	get_tree().quit()
 
 
 func _recompute_total_duration() -> void:
@@ -89,32 +146,33 @@ func _recompute_total_duration() -> void:
 
 
 func _setup_environment() -> void:
-	# Ambiance Hangar Spatial sombre et contrastée (inspirée Light My Bricks)
-	# pour faire éclater les sabres laser LED, le portail violet et les briques vernies !
+	# Ambiance Hangar Spatial lumineuse et contrastée : fond bleu cosmique clair
+	# pour bien voir les personnages, leurs visages et leurs mouvements tout en gardant l'éclat des sabres LED !
 	var env := Environment.new()
 	var sky := Sky.new()
 	var sky_mat := ProceduralSkyMaterial.new()
-	sky_mat.sky_top_color = Color("#050812")
-	sky_mat.sky_horizon_color = Color("#161E34")
-	sky_mat.ground_bottom_color = Color("#070910")
-	sky_mat.ground_horizon_color = Color("#121828")
+	sky_mat.sky_top_color = Color("#1E3256")
+	sky_mat.sky_horizon_color = Color("#547AB2")
+	sky_mat.ground_bottom_color = Color("#243652")
+	sky_mat.ground_horizon_color = Color("#3F5A82")
 	sky.sky_material = sky_mat
 
 	env.background_mode = Environment.BG_SKY
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color("#2C3854")
-	env.ambient_light_energy = 0.55
+	env.ambient_light_color = Color("#A8C2E8")
+	env.ambient_light_energy = 0.85
+	env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
-	env.tonemap_exposure = 1.05
+	env.tonemap_exposure = 1.08
 	env.ssao_enabled = true
-	env.ssao_intensity = 1.75
+	env.ssao_intensity = 1.15
 	env.ssr_enabled = true
-	env.ssr_max_steps = 48
+	env.ssr_max_steps = 40
 	env.glow_enabled = true
-	env.glow_hdr_threshold = 1.15
-	env.glow_intensity = 0.72
-	env.glow_bloom = 0.22
+	env.glow_hdr_threshold = 1.65
+	env.glow_intensity = 0.62
+	env.glow_bloom = 0.16
 	world_env.environment = env
 
 
@@ -201,19 +259,92 @@ func _build_hud() -> void:
 	score_label.add_theme_font_size_override("font_size", 15)
 	time_row.add_child(score_label)
 
+	# Bandeau Points de Vie (100 PV chacun, -5 PV par coup de sabre laser !)
+	var hp_panel := PanelContainer.new()
+	hp_panel.anchor_left = 0.22
+	hp_panel.anchor_right = 0.78
+	hp_panel.offset_top = 108
+	hp_panel.offset_bottom = 168
+	canvas.add_child(hp_panel)
+
+	var hp_margin := MarginContainer.new()
+	hp_margin.add_theme_constant_override("margin_left", 16)
+	hp_margin.add_theme_constant_override("margin_right", 16)
+	hp_margin.add_theme_constant_override("margin_top", 6)
+	hp_margin.add_theme_constant_override("margin_bottom", 6)
+	hp_panel.add_child(hp_margin)
+
+	var hp_row := HBoxContainer.new()
+	hp_row.add_theme_constant_override("separation", 16)
+	hp_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	hp_margin.add_child(hp_row)
+
+	var leo_box := VBoxContainer.new()
+	leo_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	leo_box.add_theme_constant_override("separation", 3)
+	hp_row.add_child(leo_box)
+
+	leo_hp_label = Label.new()
+	leo_hp_label.text = "Léo : 100 / 100 PV"
+	leo_hp_label.modulate = Color("#4CC9FF")
+	leo_hp_label.add_theme_font_size_override("font_size", 15)
+	leo_box.add_child(leo_hp_label)
+
+	leo_hp_bar = _make_hp_bar(Color("#1898FF"))
+	leo_box.add_child(leo_hp_bar)
+
+	var vs_box := VBoxContainer.new()
+	vs_box.alignment = BoxContainer.ALIGNMENT_CENTER
+	vs_box.custom_minimum_size = Vector2(128, 0)
+	hp_row.add_child(vs_box)
+
+	var vs_lbl := Label.new()
+	vs_lbl.text = "DUEL (-5 PV/coup)"
+	vs_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	vs_lbl.modulate = Color("#FFD43B")
+	vs_lbl.add_theme_font_size_override("font_size", 12)
+	vs_box.add_child(vs_lbl)
+
+	hit_banner_label = Label.new()
+	hit_banner_label.text = ""
+	hit_banner_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hit_banner_label.modulate = Color("#FFDE59")
+	hit_banner_label.add_theme_font_size_override("font_size", 15)
+	vs_box.add_child(hit_banner_label)
+
+	var zara_box := VBoxContainer.new()
+	zara_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	zara_box.add_theme_constant_override("separation", 3)
+	hp_row.add_child(zara_box)
+
+	zara_hp_label = Label.new()
+	zara_hp_label.text = "Capitaine Zara : 100 / 100 PV"
+	zara_hp_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	zara_hp_label.modulate = Color("#FF6B7A")
+	zara_hp_label.add_theme_font_size_override("font_size", 15)
+	zara_box.add_child(zara_hp_label)
+
+	zara_hp_bar = _make_hp_bar(Color("#E6283C"))
+	zara_box.add_child(zara_hp_bar)
+
 	var top_right := HBoxContainer.new()
 	top_right.anchor_left = 1.0
 	top_right.anchor_right = 1.0
-	top_right.offset_left = -760
-	top_right.offset_right = -18
-	top_right.offset_top = 16
-	top_right.offset_bottom = 56
+	top_right.offset_left = -820
+	top_right.offset_right = -14
+	top_right.offset_top = 14
+	top_right.offset_bottom = 52
 	top_right.alignment = BoxContainer.ALIGNMENT_END
-	top_right.add_theme_constant_override("separation", 8)
+	top_right.add_theme_constant_override("separation", 6)
 	canvas.add_child(top_right)
 
+	var gallery_btn := Button.new()
+	gallery_btn.text = "Galerie 100 (C)"
+	gallery_btn.pressed.connect(_open_gallery_scene)
+	top_right.add_child(gallery_btn)
+
 	voice_btn = Button.new()
-	voice_btn.text = "Voix FR : ON (M)"
+	voice_btn.text = "Voix ON (M)"
 	voice_btn.pressed.connect(_toggle_voice_mute)
 	top_right.add_child(voice_btn)
 
@@ -223,12 +354,12 @@ func _build_hud() -> void:
 	top_right.add_child(story_toggle_btn)
 
 	play_btn = Button.new()
-	play_btn.text = "Pause (Espace)"
+	play_btn.text = "Pause"
 	play_btn.pressed.connect(_toggle_pause)
 	top_right.add_child(play_btn)
 
 	var next_btn := Button.new()
-	next_btn.text = "Acte suivant (N)"
+	next_btn.text = "Acte+ (N)"
 	next_btn.pressed.connect(_jump_next_act)
 	top_right.add_child(next_btn)
 
@@ -293,6 +424,82 @@ func _build_hud() -> void:
 	b_box.add_child(controls_hint)
 
 
+func _make_hp_bar(fill_color: Color) -> ProgressBar:
+	var bar := ProgressBar.new()
+	bar.min_value = 0.0
+	bar.max_value = float(MAX_HP)
+	bar.value = float(MAX_HP)
+	bar.show_percentage = false
+	bar.custom_minimum_size = Vector2(180, 18)
+
+	var bg := StyleBoxFlat.new()
+	bg.bg_color = Color("#161E2E")
+	bg.corner_radius_top_left = 5
+	bg.corner_radius_top_right = 5
+	bg.corner_radius_bottom_left = 5
+	bg.corner_radius_bottom_right = 5
+	bar.add_theme_stylebox_override("background", bg)
+
+	var fill := StyleBoxFlat.new()
+	fill.bg_color = fill_color
+	fill.corner_radius_top_left = 5
+	fill.corner_radius_top_right = 5
+	fill.corner_radius_bottom_left = 5
+	fill.corner_radius_bottom_right = 5
+	bar.add_theme_stylebox_override("fill", fill)
+	return bar
+
+
+func _reset_health() -> void:
+	char_hp["leo"] = MAX_HP
+	char_hp["zara"] = MAX_HP
+	char_hp_display["leo"] = float(MAX_HP)
+	char_hp_display["zara"] = float(MAX_HP)
+	duel_winner_id = ""
+	hit_banner_timer = 0.0
+	if hit_banner_label:
+		hit_banner_label.text = ""
+	_refresh_hp_ui(1.0)
+
+
+func _apply_damage(target_id: String, amount: int, reason: String = "Sabre") -> void:
+	if not char_hp.has(target_id) or not duel_winner_id.is_empty():
+		return
+	var cur: int = int(char_hp[target_id])
+	var next_hp: int = maxi(0, cur - amount)
+	char_hp[target_id] = next_hp
+	hit_banner_timer = 1.6
+	if hit_banner_label:
+		var short_name := "Léo" if target_id == "leo" else "Zara"
+		hit_banner_label.text = "%s -%d PV !" % [short_name, amount]
+		hit_banner_label.modulate = Color("#4CC9FF") if target_id == "zara" else Color("#FF6B7A")
+
+	if next_hp <= 0 and playable_mode:
+		duel_winner_id = "zara" if target_id == "leo" else "leo"
+		speaker_label.text = "VICTOIRE DE %s !" % _char_display_name(duel_winner_id).to_upper()
+		dialogue_label.text = "Bravo ! %s remporte le duel amical (%s) ! Appuie sur R pour une nouvelle manche à 100 PV !" % [_char_display_name(duel_winner_id), reason]
+		if chars.has(duel_winner_id):
+			chars[duel_winner_id].set_action("cheer", true)
+
+
+func _refresh_hp_ui(delta: float) -> void:
+	for cid in ["leo", "zara"]:
+		var tgt: float = float(char_hp.get(cid, MAX_HP))
+		char_hp_display[cid] = lerpf(float(char_hp_display.get(cid, tgt)), tgt, clampf(delta * 10.0, 0.0, 1.0))
+	if leo_hp_bar:
+		leo_hp_bar.value = float(char_hp_display["leo"])
+	if leo_hp_label:
+		leo_hp_label.text = "Léo : %d / %d PV" % [int(char_hp["leo"]), MAX_HP]
+	if zara_hp_bar:
+		zara_hp_bar.value = float(char_hp_display["zara"])
+	if zara_hp_label:
+		zara_hp_label.text = "Capitaine Zara : %d / %d PV" % [int(char_hp["zara"]), MAX_HP]
+	if hit_banner_timer > 0.0:
+		hit_banner_timer = maxf(0.0, hit_banner_timer - delta)
+		if hit_banner_timer <= 0.0 and hit_banner_label:
+			hit_banner_label.text = ""
+
+
 func _restart_default_duel() -> void:
 	story_data = default_story_data
 	shots = story_data.get("shots", [])
@@ -316,6 +523,7 @@ func _restart_demo() -> void:
 	for cid in chars.keys():
 		chars[cid].set_force_target(null)
 	arena.reset_crates()
+	_reset_health()
 	play_btn.text = "Pause (Espace)"
 	mode_btn.text = "Jouer (G)"
 	controls_hint.text = "Voix FR actives (M) | Appuie sur H pour inventer une histoire IA | Appuie sur G pour jouer (Sabre, Double-Saut & Force) !"
@@ -327,6 +535,12 @@ func _restart_demo() -> void:
 		if chars.has("zara"):
 			chars["zara"].position = _vec3_from_arr(s0.get("zara_pos", [4.2, 0.25, 0.0]))
 		_apply_shot_ui(s0)
+
+
+func _open_gallery_scene() -> void:
+	if voice_client:
+		voice_client.stop_voice()
+	get_tree().change_scene_to_file("res://scenes/StudioGallery.tscn")
 
 
 func _toggle_voice_mute() -> void:
@@ -439,6 +653,8 @@ func _jump_next_act() -> void:
 func _toggle_playable_mode() -> void:
 	playable_mode = not playable_mode
 	player_held_object = null
+	partner_ai_attack_cooldown = 2.6
+	_reset_health()
 	for cid in chars.keys():
 		chars[cid].set_force_target(null)
 	if playable_mode:
@@ -471,6 +687,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_SPACE:
 				if not playable_mode:
 					_toggle_pause()
+			KEY_C:
+				_open_gallery_scene()
 			KEY_M:
 				_toggle_voice_mute()
 			KEY_H:
@@ -542,6 +760,11 @@ func _on_stud_collected(value: int) -> void:
 
 func _on_force_object_impact(_impact_pos: Vector3, hit_target: Node3D) -> void:
 	cam_shake = 0.34
+	if is_instance_valid(hit_target):
+		if hit_target == chars.get("leo"):
+			_apply_damage("leo", SABER_HIT_DAMAGE, "Pouvoir de la Force")
+		elif hit_target == chars.get("zara"):
+			_apply_damage("zara", SABER_HIT_DAMAGE, "Pouvoir de la Force")
 	if is_instance_valid(hit_target) and playable_mode:
 		partner_knockback_timer = 0.75
 		stud_score += 250
@@ -552,6 +775,7 @@ func _on_force_object_impact(_impact_pos: Vector3, hit_target: Node3D) -> void:
 func _process(delta: float) -> void:
 	anim_clock += delta
 	arena.step_fx(delta)
+	_refresh_hp_ui(delta)
 
 	if cam_shake > 0.001:
 		cam_shake = lerpf(cam_shake, 0.0, clampf(delta * 8.0, 0.0, 1.0))
@@ -621,6 +845,13 @@ func _process_cinematic_duel(delta: float) -> void:
 
 	if not shot_fx_fired and shot_elapsed > 0.40:
 		shot_fx_fired = true
+		var la_now := str(shot.get("leo_action", ""))
+		var za_now := str(shot.get("zara_action", ""))
+		var offensive := ["slash_diag_120", "slash_right", "slash_left", "overhead_strike", "spin_attack"]
+		if la_now in offensive:
+			_apply_damage("zara", SABER_HIT_DAMAGE, "Coup de sabre")
+		if za_now in offensive:
+			_apply_damage("leo", SABER_HIT_DAMAGE, "Coup de sabre")
 		match fx:
 			"clash_sparks", "saber_ignite", "hyper_flash":
 				arena.spawn_clash_sparks(clash_mid, 20)
@@ -691,7 +922,7 @@ func _update_cinematic_camera(shot: Dictionary, leo: BrickCharScript, zara: Bric
 			desired_pos = mid + Vector3(sin(anim_clock * 0.9) * 1.4, 0.85, 3.65)
 			look_target = mid
 		"hero_low_angle":
-			desired_pos = mid + Vector3(-2.4, 0.65, 4.6)
+			desired_pos = mid + Vector3(-2.4, 0.95, 4.7)
 			look_target = mid + Vector3(0.0, 0.35, 0.0)
 		"bridge_tracking":
 			desired_pos = mid + Vector3(0.0, 2.9, 6.6)
@@ -710,20 +941,25 @@ func _update_cinematic_camera(shot: Dictionary, leo: BrickCharScript, zara: Bric
 
 
 func _trigger_player_saber_attack() -> void:
+	if not duel_winner_id.is_empty():
+		return
 	var hero: BrickCharScript = chars.get(controlled_id)
-	var partner: BrickCharScript = chars.get("zara" if controlled_id == "leo" else "leo")
+	var partner_id: String = "zara" if controlled_id == "leo" else "leo"
+	var partner: BrickCharScript = chars.get(partner_id)
 	if not hero or player_attack_timer > 0.0:
 		return
 	player_attack_timer = 0.88
 	hero.set_action("slash_diag_120", true)
 	if arena.smash_nearest_crate(hero.global_position, 2.8):
 		cam_shake = 0.25
-	if partner and hero.position.distance_to(partner.position) < 2.8:
+	if partner and hero.position.distance_to(partner.position) < 2.9:
 		var mid := (hero.get_blade_tip_global_position() + partner.get_blade_tip_global_position()) * 0.5
 		arena.spawn_clash_sparks(mid, 22)
 		arena.spawn_force_shockwave(mid, hero.saber_color)
 		cam_shake = 0.26
-		partner.set_action("block")
+		partner.set_action("knockback", true)
+		partner_knockback_timer = 0.42
+		_apply_damage(partner_id, SABER_HIT_DAMAGE, "Coup de sabre")
 
 
 func _trigger_player_force_power() -> void:
@@ -856,10 +1092,22 @@ func _process_playable_mode(delta: float) -> void:
 
 	if partner:
 		partner.look_at(Vector3(hero.position.x, partner.position.y, hero.position.z), Vector3.UP)
-		if partner_knockback_timer > 0.0:
+		if not duel_winner_id.is_empty():
+			partner.set_action("cheer" if duel_winner_id != controlled_id else "bow")
+		elif partner_knockback_timer > 0.0:
 			partner.set_action("knockback")
-		elif player_attack_timer <= 0.0:
-			partner.set_action("guard")
+		else:
+			partner_ai_attack_cooldown = maxf(0.0, partner_ai_attack_cooldown - delta)
+			if partner_ai_attack_cooldown <= 0.0 and hero.position.distance_to(partner.position) < 2.65 and player_attack_timer <= 0.0:
+				partner_ai_attack_cooldown = 3.6
+				partner.set_action("slash_diag_120", true)
+				if hero.is_on_floor():
+					var mid2 := (hero.get_blade_tip_global_position() + partner.get_blade_tip_global_position()) * 0.5
+					arena.spawn_clash_sparks(mid2, 16)
+					cam_shake = 0.20
+					_apply_damage(controlled_id, SABER_HIT_DAMAGE, "Riposte sabre")
+			elif player_attack_timer <= 0.0 and partner_ai_attack_cooldown < 2.7:
+				partner.set_action("guard")
 
 	var cam_offset := Vector3(0.0, 3.3, 6.6).rotated(Vector3.UP, cam_orbit_yaw)
 	var desired_cam := hero.position + cam_offset
