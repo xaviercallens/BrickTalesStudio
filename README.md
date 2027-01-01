@@ -47,9 +47,10 @@ git clone https://github.com/xaviercallens/BrickTalesStudio.git
 cd BrickTalesStudio
 ```
 
-### 3. Lancer la Démo Combat 3 Minutes & le Mode Jeu !
-- **Sous Windows :** double-cliquez sur `lancer_demo_combat_3min.cmd` (ou ouvrez `godot_project/project.godot` dans Godot puis appuyez sur **`F5`**).
-- **En ligne de commande :**
+### 3. Lancer le Studio Vocal (Voix Françaises + Conteur IA + Mode Jeu) !
+- **Sous Windows (recommandé — avec les voix françaises et le Conteur IA) :** double-cliquez sur **`lancer_studio_vocal.cmd`** !
+  - Prépare automatiquement les 3 voix françaises de **Léo**, **Capitaine Zara** et **BRIK-2** (*avec effet droïde bip-boup*), démarre le serveur Conteur IA local (`127.0.0.1:8745`) et ouvre le théâtre 3D Godot.
+- **Sans Python (mode silencieux 100 % Godot seul) :** double-cliquez sur `lancer_demo_combat_3min.cmd` ou lancez :
 ```bash
 godot --path godot_project scenes/DuelDemo.tscn
 ```
@@ -66,17 +67,19 @@ godot --path godot_project scenes/DuelDemo.tscn
 | **Pouvoir de la Force (Saisir → Jeter !)** | Bouton **`LB`** *(1er appui = saisir, 2e = jeter)* | **`E`** ou Clic Droit |
 | **Salto d'esquive** | Bouton **`B`** | **`Maj` (Shift)** |
 | **Changer de héros (Léo ↔ Zara)** | Bouton **`Y`** | **`Tab`** |
+| **Voix Françaises ON / OFF** | — | Touche **`M`** |
+| **Inventer une nouvelle histoire IA (en direct !)** | — | Touche **`H`** *(ou dictée vocale `Win+H`)* |
 | **Pause / Acte suivant / Rejouer (Film)** | — | **`Espace`** / **`N`** / **`R`** |
 
 ---
 
-## Inventer ta propre histoire (sans programmer !)
+## Inventer ta propre histoire (à la voix ou sans programmer !)
 
-Chaque histoire est un simple fichier JSON facile à modifier (voir [story_engine/examples/duel_3min.json](story_engine/examples/duel_3min.json) ou [mission_sable_etoile.json](story_engine/examples/mission_sable_etoile.json)).
-Tu peux valider ton scénario avec Python :
-
+- **En direct dans Godot (`H`) :** appuie sur **`H`** pendant le film, écris ou dicte (`Win+H`) ton idée (ex. *« Léo et BRIK-2 utilisent la Force pour construire un pont spatial et aider Zara »*) : le **Conteur IA filtré enfant** (`story_engine/voice_director_server.py` : Ollama local / Mistral / Gemini + repli hors-ligne) crée 4 plans 3D et synthétise les **3 voix françaises** (`fr-FR-HenriNeural`, `fr-FR-DeniseNeural`, `fr-FR-EloiseNeural` + DSP droïde *bip-boup*, ou repli 100 % hors-ligne Windows SAPI5).
+- **Ou en éditant un fichier JSON :** voir [story_engine/examples/duel_3min.json](story_engine/examples/duel_3min.json) ou [mission_sable_etoile.json](story_engine/examples/mission_sable_etoile.json).
 ```bash
 python story_engine/director.py story_engine/examples/duel_3min.json
+python story_engine/voice_director_server.py --prerender-duel
 ```
 
 ---
@@ -86,10 +89,11 @@ python story_engine/director.py story_engine/examples/duel_3min.json
 Voir le détail complet dans [docs/ROADMAP.md](docs/ROADMAP.md) et [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md) :
 
 - [x] **Étape 1 (`v0.1` → `v0.4`) :** 27 vraies pièces **LDraw CC BY 4.0**, personnages articulés, shader plastique ABS verni & sabres LED polycarbonate, **Jolt Physics**, transitions fluides du 2e ordre, **Coup Laser 120° rentrant**, **Grands Double-Sauts**, **Pouvoir de la Force (saisir & jeter des objets)**, démo chorégraphiée de 3:00 exactes, mode jeu manette USB et **studio QA vidéo 10 FPS**.
-- [ ] **Étape 2 :** Voix françaises multi-personnages & Conteur IA bienveillant (filtrage enfant strict + contrôle parental + Ollama local / Gemini / TTS français).
-- [ ] **Étape 3 :** Caméras cinéma avancées (`PhantomCamera`), fonderie `.glb` (LDraw / Blender) et mode co-op 2 joueurs (2 manettes USB).
+- [x] **Étape 2 (`v0.5`) :** **Voix françaises multi-personnages & Conteur IA sécurisé enfant** (`lancer_studio_vocal.cmd`) : 3 voix distinctes (Léo, Zara, BRIK-2 avec DSP *bip-boup*), cascade TTS neurale + repli hors-ligne SAPI5, Conteur IA local (Ollama / Mistral / Gemini + repli hors-ligne), filtrage strict tout public et barre « Histoire IA (`H`) » en direct dans Godot 4.7 !
+- [ ] **Étape 3a :** Caméras cinéma avancées (`PhantomCamera`), fonderie `.glb` (LDraw / Blender) et mode co-op 2 joueurs (2 manettes USB).
+- [ ] **Étape 3b (Physique & Cerveau JEPA) :** Migration vers `Skeleton3D` + `SpringBoneSimulator3D` (cape/inertie) + `SkeletonIK3D` (parades adaptatives & pieds sur marches) et pont WebSocket léger **EB-JEPA** (avec repli heuristique pur GDScript).
 - [ ] **Étape 4 :** **Consignes vocales en direct** au micro (*« Léo, saute sur le pont et soulève la caisse ! »*) exécutées immédiatement en 3D.
-- [ ] **Étape 5 :** **Réalité Virtuelle & Réalité Mixte (Meta Quest 3S)** — poser le diorama en briques sur la table du salon ou entrer dedans à taille minifig !
+- [ ] **Étape 5 :** **Réalité Virtuelle & Réalité Mixte (Meta Quest 3S)** + export **ONNX** embarqué — poser le diorama en briques sur la table du salon ou entrer dedans à taille minifig !
 - [ ] **Étape 6 :** **Studio de Court-Métrage Vocal** — dicter les scènes et les personnages à la voix, monter son petit film et l'exporter en **MP4**.
 
 ---

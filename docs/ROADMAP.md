@@ -10,10 +10,11 @@ Projet open-source (licence MIT) père-fils pour créer des **jeux 3D en briques
 
 ```mermaid
 flowchart LR
-    E1["Étape 1\nPersonnages & Scènes Briques\nDémo Combat 3 min"] --> E2["Étape 2\nVoix FR & Conteur IA\nlia_speaking + Ollama/Gemini"]
-    E2 --> E3["Étape 3\nAddons Oasis + Fonderie GLB\nContrôle Manette USB"]
-    E3 --> E4["Étape 4\nConsignes Vocales Live\naux Personnages 3D"]
-    E4 --> E5["Étape 5\nRéalité Virtuelle / Mixte\nMeta Quest 3S (OpenXR)"]
+    E1["Étape 1 (v0.3-v0.4)\nPersonnages & Scènes Briques\nJolt Physics + QA Vidéo 10 FPS"] --> E2["Étape 2 (v0.5)\nVoix FR & Conteur IA\nlia_speaking + Ollama/Gemini"]
+    E2 --> E3["Étape 3a\nAddons Oasis + Fonderie GLB\nContrôle Manette USB"]
+    E3 --> E3B["Étape 3b\nSkeleton3D (IK/SpringBone)\n& Cerveau WebSocket EB-JEPA"]
+    E3B --> E4["Étape 4\nConsignes Vocales Live\naux Personnages 3D"]
+    E4 --> E5["Étape 5\nRéalité Virtuelle / Mixte\nQuest 3S (OpenXR) + ONNX"]
     E5 --> E6["Étape 6\nStudio Court-Métrage Vocal\nMontage + Export MP4"]
 ```
 
@@ -37,14 +38,26 @@ flowchart LR
   - Serveur local Python `story_engine/voice_director_server.py` (FastAPI/HTTP) qui synthétise les répliques en `.wav`/`.mp3` avec **une voix française distincte par personnage** (+ effet vocodeur/pitch droïde pour BRIK-2).
   - Lecture audio synchronisée dans Godot 4.7 (animation bouche/tête sur l'amplitude audio).
 
-### Étape 3 — Addons `Oasis`, Fonderie `.glb` (LDraw/Blender) & Prise de Contrôle Manette USB
+### Étape 3a — Addons `Oasis`, Fonderie `.glb` (LDraw/Blender) & Prise de Contrôle Manette USB
 - **Réutilisation directe :**
   - `xaviercallens/ReadyPlayerTogether` (`D:\xdev\Oasis`) : `addons/phantom_camera` (caméras cinéma fluides), `addons/third_person_controller`, `scripts/tools/oasis_asset_manager.gd`.
   - Dépôts open-source LDraw : `pybricks/ldraw` (CC BY 4.0), `TobyLobster/ImportLDraw`, `ScanMountGoat/ldr_tools_blender`, `BlenderBricks/EpicFigRig`.
 - **Livrables :**
-  - **Scène jouable à la manette / télécommande USB** (stick gauche = déplacement, stick droit = caméra, bouton A = saut, X/RB = coup de sabre, B = esquive, Y = changer de personnage ; clavier/souris en secours).
+  - **Scène jouable à la manette / télécommande USB** (stick gauche = déplacement, stick droit = caméra, bouton A = grand double-saut, X/RB = coup laser 120°, LB = Force saisir/jeter, B = esquive, Y = changer de personnage ; clavier/souris en secours).
   - **Fonderie `.glb` (`brick_asset_foundry.gd`)** : import par lot de modèles LDraw/Blender avec application automatique du shader ABS verni et génération de collisions + destruction en briques.
   - Mini-jeu co-op local 2 joueurs (manette USB + clavier ou 2 manettes USB).
+
+### Étape 3b — Physique `Skeleton3D` (IK / SpringBone) & Cerveau Autonome `EB-JEPA`
+- **Réutilisation directe :**
+  - `xaviercallens/SocrateAI-Scientific-Robotics` (`simulation/jepa_sim/guidage_autonome.py`, modèle **EB-JEPA `run_s1`** sur RTX 2070 : `43,7 MiB VRAM`, `8,8 ms/pas`, bouclier 3 faisceaux anti-collision).
+  - `xaviercallens/HiveMind` (`HiveMind-wt-jepa`, LLM-JEPA pour traduire des consignes en sous-buts latents).
+- **Livrables :**
+  - **Upgrade `BrickCharacter` vers un vrai `Skeleton3D` Godot 4.7 + Jolt Physics** :
+    - `SpringBoneSimulator3D` pour la cape de Zara et les accessoires secondaires.
+    - `SkeletonIK3D` pour les parades de sabre adaptatives (`block`/`clash_lock`), le ciblage de la main de la Force et le placage des pieds sur les marches en briques.
+    - Réaction physique hybride (`PhysicalBoneSimulator3D` / impulsion Jolt) déclenchée sur impact d'objet lancé par la Force.
+  - **Pont WebSocket léger (`story_engine/jepa_bridge.py` ↔ `godot_project/scripts/jepa_npc_client.gd`)** : pilote **Capitaine Zara** (adversaire tactique autonome) et **BRIK-2** (compagnon autonome) dans une arène multi-salles avec visualisation pédagogique optionnelle des trajectoires latentes prédites (`J`), + **repli heuristique pur GDScript** si Python/PyTorch n'est pas lancé (dépôt public 100 % jouable sans installation lourde).
+  - *Note :* l'**export ONNX embarqué** est réservé à l'Étape 5 (packaging autonome tout public & Meta Quest 3S).
 
 ### Étape 4 — Consignes Vocales en Direct aux Personnages
 - **Réutilisation directe :**
