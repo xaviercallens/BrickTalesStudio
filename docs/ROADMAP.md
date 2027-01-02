@@ -47,7 +47,7 @@ flowchart LR
   - **Fonderie `.glb` (`brick_asset_foundry.gd`)** : import par lot de modèles LDraw/Blender avec application automatique du shader ABS verni et génération de collisions + destruction en briques.
   - Mini-jeu co-op local 2 joueurs (manette USB + clavier ou 2 manettes USB).
 
-### Étape 3b — Physique `Skeleton3D` (IK / SpringBone) & Cerveau Autonome `EB-JEPA`
+### Étape 3b — Physique `Skeleton3D` (IK / SpringBone) & Cerveau Autonome `EB-JEPA` *(LIVRÉE — v0.10.0)*
 - **Réutilisation directe :**
   - `xaviercallens/SocrateAI-Scientific-Robotics` (`simulation/jepa_sim/guidage_autonome.py`, modèle **EB-JEPA `run_s1`** sur RTX 2070 : `43,7 MiB VRAM`, `8,8 ms/pas`, bouclier 3 faisceaux anti-collision).
   - `xaviercallens/HiveMind` (`HiveMind-wt-jepa`, LLM-JEPA pour traduire des consignes en sous-buts latents).

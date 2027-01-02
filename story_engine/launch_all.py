@@ -75,6 +75,7 @@ def main() -> int:
         return 0
 
     server_proc = None
+    jepa_proc = None
     if not _is_server_up():
         print(f"[BrickTales] Démarrage du serveur Voix FR HD ({args.preset}) & Conteur IA sur http://127.0.0.1:8745 ...")
         kwargs = {}
@@ -95,6 +96,18 @@ def main() -> int:
     else:
         print("[BrickTales] Serveur Vocal & Conteur IA déjà actif.")
 
+    jepa_script = ROOT_DIR / "story_engine" / "jepa_bridge.py"
+    if jepa_script.is_file():
+        jkw = {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == "nt" else {}
+        jepa_proc = subprocess.Popen(
+            [sys.executable, str(jepa_script)],
+            cwd=str(ROOT_DIR),
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            **jkw,
+        )
+        print("[BrickTales] Pont WebSocket EB-JEPA actif sur ws://127.0.0.1:8746 (touche J en arène)")
+
     print(f"[BrickTales] Lancement de {scene_res} ...")
     godot_cmd = [godot, "--path", str(ROOT_DIR / "godot_project")]
     if args.openxr:
@@ -110,6 +123,8 @@ def main() -> int:
     finally:
         if server_proc is not None and server_proc.poll() is None:
             server_proc.terminate()
+        if jepa_proc is not None and jepa_proc.poll() is None:
+            jepa_proc.terminate()
 
 
 if __name__ == "__main__":
