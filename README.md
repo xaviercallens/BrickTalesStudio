@@ -38,6 +38,10 @@
 | :---: | :---: |
 | ![Cerveau EB-JEPA WebSocket, trajectoires prédites 3D, cape SpringBone et parade IK](docs/images/jepa_skeleton_ik_trajectories.jpg) | ![Consignes vocales en direct au micro exécutées par les personnages 3D](docs/images/voice_live_commands_hud.jpg) |
 
+| **BrickTales Movie Maker — Studio de Court-Métrage Vocal, Montage Storyboard & Export MP4** |
+| :---: |
+| ![Studio de Court-Métrage Vocal BrickTales Movie Maker avec timeline et export MP4](docs/images/movie_maker_studio_ui.jpg) |
+
 | Duel 3D Éclairci + Points de Vie (`100 PV`, `-5 PV/coup`) | Sabres LED Polycarbonate (4 couleurs) |
 | :---: | :---: |
 | ![Duel éclairci avec barres de vie 100 PV](docs/images/duel_100pv_bright.jpg) | ![Vitrine des sabres laser LED en briques](docs/images/sabers_led_showcase.jpg) |
@@ -68,10 +72,11 @@ cd BrickTalesStudio
 ### 3. Lancer BrickTales Studio en 1 clic !
 - **Lanceur unifié tout-en-un (recommandé) :** double-cliquez sur **`LANCER_BRICKTALES.cmd`** !
   - Démarre automatiquement le serveur **Voix FR HD** (`Remy HD`, `Vivienne HD`, `Eloise`) & **Conteur IA** local (`127.0.0.1:8745`), puis vous laisse choisir en 1 touche :
-    - **`1` — Galerie 100 Héros & 10 Grandes Scènes (72 × 64 m) + Carrousel 3D** *(défaut)* : 6 catégories, 10 mondes multi-niveaux avec escaliers, tenons à collecter, caisses Force, **Co-op 2 manettes USB**, voix FR (`V`), mouvements (`M`), vue panoramique (`P`), arène jouable (`Entrée`).
+    - **`1` — Galerie 100 Héros & 10 Grandes Scènes (72 × 64 m) + Carrousel 3D** *(défaut)* : 6 catégories, 10 mondes multi-niveaux avec escaliers, tenons à collecter, caisses Force, **Co-op 2 manettes USB**, **Micro Live (`V`)**, **Cerveau WebSocket `EB-JEPA` (`J`)**, vue panoramique (`P`), arène jouable (`Entrée`).
     - **`2` — Film Duel 3 Minutes + Barres 100 PV (`-5 PV/coup`) + Conteur IA (`H`) + Mode Jeu (`G`)**.
     - **`3` — Mode VR / Réalité Mixte Meta Quest 3S (`BrickTalesXR.tscn`, OpenXR)** : Diorama sur Table (1:18 Passthrough) ↔ Immersion Taille Minifig (1:1 avec Sabre LED en main droite !).
-    - **`4` — Studio Conteur Libre** (`MainStudio.tscn`) · **`5` — Ouvrir les Vidéos & Images QA**.
+    - **`4` — Studio Court-Métrage Vocal (`MovieMaker.tscn`)** : dicter son histoire au micro (`V`), monter les plans sur la timeline et **exporter en vrai film `.mp4` (H.264 + voix FR HD + musique douce)** !
+    - **`5` — Studio Conteur Libre** (`MainStudio.tscn`) · **`6` — Ouvrir le dossier des Films MP4 & Vidéos QA**.
 - **Raccourcis directs :** `lancer_galerie_100_heros.cmd` (Galerie), `lancer_studio_vocal.cmd` (Duel Vocal), ou `lancer_demo_combat_3min.cmd` (mode 100 % Godot seul) :
 ```bash
 godot --path godot_project scenes/StudioGallery.tscn
@@ -116,7 +121,7 @@ Voir le détail complet dans [docs/ROADMAP.md](docs/ROADMAP.md) et [docs/IMPLEME
 - [x] **Étape 3b (`v0.10`) — Physique & Cerveau JEPA :** `Skeleton3D` + `SpringBoneSimulator3D` (cape articulée 3 segments à inertie réelle) + cinématique inverse adaptative (parade sabre, visée Force & placage des pieds sur marches) + réactions d'impulsion Jolt + **pont WebSocket léger `EB-JEPA`** (`story_engine/jepa_bridge.py` ↔ `jepa_npc_client.gd`, touche **`J`** pour afficher les trajectoires latentes prédites en 3D, avec repli pur GDScript 0 dépendance) !
 - [x] **Étape 4 (`v0.11`) — Consignes vocales en direct au micro :** Capture micro native Godot 4.7 (`AudioStreamMicrophone` + `AudioEffectRecord`, touche **`V`** ou bouton **Select** manette) → transcription française **`faster-whisper`** (`/api/live-command` & `/api/stt`) → filtre enfant + routeur d'intentions 3D (*« Léo, saute ! »*, *« Zara, utilise la Force ! »*, *« Allons sur l'île au trésor ! »*) exécuté immédiatement avec réponse vocale HD (et repli hors-ligne) !
 - [x] **Étape 5 (`v0.9`) :** **Réalité Virtuelle & Réalité Mixte Meta Quest 3S (`OpenXR`)** (`BrickTalesXR.tscn`, `export_presets.cfg` Android APK + PCVR) — **Mode Diorama sur Table (1:18 Passthrough MR)** ↔ **Mode Immersion Taille Minifig (1:1 avec sabre laser en main droite !)** *(export ONNX JEPA embarqué prévu après l'Étape 3b)*.
-- [ ] **Étape 6 :** **Studio de Court-Métrage Vocal** — dicter les scènes et les personnages à la voix, monter son petit film et l'exporter en **MP4**.
+- [x] **Étape 6 (`v1.0.0`) — Studio de Court-Métrage Vocal (« BrickTales Movie Maker ») :** `MovieMaker.tscn` + `story_engine/movie_exporter.py` — dicter son histoire au micro (`V`), générer un storyboard multi-scènes (100 héros / 10 mondes), réorganiser les plans sur la timeline, prévisualiser avec les voix FR HD et **exporter automatiquement en vrai film `.mp4` (H.264 + audio AAC stéréo + musique douce)** sans `ffmpeg.exe` externe !
 
 ---
 

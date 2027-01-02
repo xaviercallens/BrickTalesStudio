@@ -264,6 +264,12 @@ func _build_ui() -> void:
 	header_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title_row.add_child(header_lbl)
 
+	var movie_btn := Button.new()
+	movie_btn.text = "Film MP4 (C)"
+	movie_btn.add_theme_stylebox_override("normal", _make_card_style(Color("#B45309"), Color("#FDE047"), 2))
+	movie_btn.pressed.connect(_open_movie_scene)
+	title_row.add_child(movie_btn)
+
 	var xr_btn := Button.new()
 	xr_btn.text = "VR Quest 3S (X)"
 	xr_btn.add_theme_stylebox_override("normal", _make_card_style(Color("#5B21B6"), Color("#C084FC"), 2))
@@ -764,6 +770,10 @@ func _open_xr_scene() -> void:
 	get_tree().change_scene_to_file("res://scenes/BrickTalesXR.tscn")
 
 
+func _open_movie_scene() -> void:
+	get_tree().change_scene_to_file("res://scenes/MovieMaker.tscn")
+
+
 func _on_voice_text_submitted(txt: String) -> void:
 	var cleaned := txt.strip_edges()
 	if cleaned.is_empty():
@@ -912,6 +922,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				_open_duel_scene()
 			KEY_X:
 				_open_xr_scene()
+			KEY_C:
+				_open_movie_scene()
 
 
 func _process(delta: float) -> void:
