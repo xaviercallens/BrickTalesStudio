@@ -1,6 +1,6 @@
 {
-  "version": "1.0",
-  "count": 10,
+  "version": "2.0",
+  "count": 11,
   "scenes": [
     {
       "id": "galaxie_hangar",
@@ -254,6 +254,33 @@
         "ing_turbo",
         "sup_vitesse",
         "rig_disco"
+      ]
+    },
+    {
+      "id": "qg_agent_secret",
+      "name": "Q.G. Agent Secret & Coffre-Fort Laser",
+      "category": "ingenieurs",
+      "tagline": "Salle haute sécurité, faisceaux lasers rouges, coffre-fort blindé et bombe à désamorcer !",
+      "keywords": [
+        "agent",
+        "secret",
+        "espion",
+        "laser",
+        "bombe",
+        "explosion",
+        "coffre-fort",
+        "code",
+        "escape",
+        "mission"
+      ],
+      "sky_top": "#101828",
+      "sky_horizon": "#263B5E",
+      "floor_color": "#262D3B",
+      "accent_color": "#FF2A4B",
+      "default_heroes": [
+        "sup_panthere",
+        "ing_ada",
+        "leo"
       ]
     }
   ]

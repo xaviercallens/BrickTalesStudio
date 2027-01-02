@@ -82,3 +82,9 @@ flowchart LR
   - Interface de montage simple pour enfant : dicter à la voix les personnages, les décors en briques et l'histoire en plusieurs scènes.
   - Génération automatique du storyboard multi-scènes (plans, caméras `PhantomCamera`, voix FR, bruitages sabres/briques, musique).
   - Prévisualisation temps réel, réorganisation des scènes par glisser-déposer et **export en film MP4** partageable en famille !
+
+### Version 2.0 — 11 Escape Games Coopératifs en Duo *(LIVRÉE — v2.0.0)*
+- **Objectif :** Transformer chacune des 11 grandes scènes (dont la nouvelle salle **Q.G. Agent Secret & Coffre-Fort Laser**) en véritable **Escape Game coopératif** où l'enfant choisit ses **2 personnages** : il contrôle le leader pendant que son compagnon le suit automatiquement (`Tab` pour changer de héros, `C` pour l'ordre « Reste ici ! / Suis-moi ! », ou Co-op 2 manettes USB).
+- **Livrables :**
+  - **11 missions thématiques** (`story_engine/catalog/escape_missions_11.json`) : *Agent Secret (bombe & lasers)*, *Galaxie (prisonnier BRIK-2 à libérer)*, *Pirates (coffre au trésor)*, *Ingénieurs (fusée en surchauffe)*, *Monde Cubique*, *Super-Héros*, *Super Génial*, *Château Médiéval*, *Temple Jungle*, *Base Polaire*, *Circuit Turbo*.
+  - **Moteur d'énigmes 3D physique** (`godot_project/scripts/escape_room_engine.gd`) : 2 dalles de pression coopératives + barrière laser Jolt + 3 bornes de code couleur séquence + clé collectible + 3 objectifs finaux animés (`bomb`, `prisoner`, `treasure`) + compte à rebours et indices vocaux FR HD.

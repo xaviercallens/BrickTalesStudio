@@ -264,6 +264,12 @@ func _build_ui() -> void:
 	header_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title_row.add_child(header_lbl)
 
+	var esc_btn := Button.new()
+	esc_btn.text = "Escape Games (E)"
+	esc_btn.add_theme_stylebox_override("normal", _make_card_style(Color("#BE123C"), Color("#FDA4AF"), 2))
+	esc_btn.pressed.connect(_open_escape_scene)
+	title_row.add_child(esc_btn)
+
 	var movie_btn := Button.new()
 	movie_btn.text = "Film MP4 (C)"
 	movie_btn.add_theme_stylebox_override("normal", _make_card_style(Color("#B45309"), Color("#FDE047"), 2))
@@ -774,6 +780,10 @@ func _open_movie_scene() -> void:
 	get_tree().change_scene_to_file("res://scenes/MovieMaker.tscn")
 
 
+func _open_escape_scene() -> void:
+	get_tree().change_scene_to_file("res://scenes/EscapeGame.tscn")
+
+
 func _on_voice_text_submitted(txt: String) -> void:
 	var cleaned := txt.strip_edges()
 	if cleaned.is_empty():
@@ -924,6 +934,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				_open_xr_scene()
 			KEY_C:
 				_open_movie_scene()
+			KEY_E:
+				_open_escape_scene()
 
 
 func _process(delta: float) -> void:

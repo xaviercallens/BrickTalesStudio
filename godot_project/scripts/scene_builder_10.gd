@@ -67,6 +67,9 @@ func build_scene(scene_id: String, world_env: WorldEnvironment = null) -> void:
 		"circuit_turbo":
 			_apply_sky(world_env, "#1F2258", "#7C4CC2", "#1B2038", "#3D386E", "#B8B8FF", 1.15)
 			_build_circuit_turbo()
+		"qg_agent_secret":
+			_apply_sky(world_env, "#0E1626", "#233758", "#151B28", "#27344E", "#8FB4E8", 1.16)
+			_build_qg_agent_secret()
 		_:
 			_apply_sky(world_env, "#1E3256", "#547AB2", "#243652", "#3F5A82", "#8EB2E6", 1.18)
 			_build_galaxie_hangar()
@@ -635,4 +638,56 @@ func _build_circuit_turbo() -> void:
 	_spawn_force_objects([
 		[Vector3(-4.5, 0.25, 2.5), Color("#00F0FF"), "res://artifacts/meshes/crate.obj", 0.92],
 		[Vector3(4.5, 0.25, 2.5),  Color("#FF3CE0"), "res://artifacts/meshes/crate.obj", 0.92],
+	])
+
+
+# ── 11. Q.G. AGENT SECRET & COFFRE-FORT LASER ────────────────────────────────
+func _build_qg_agent_secret() -> void:
+	_add_giant_world_base(Color("#222938"), Color("#181E2B"), Color("#FF2A4B"))
+	# Allée haute sécurité avec bandes cyan et rouge espion
+	_add_box(Vector3(0.0, 0.27, -2.0), Vector3(11.0, 0.04, 24.0), Color("#1A202E"), 0.14, 0.10, 0.0, false)
+	for sx in [-5.6, 5.6]:
+		_add_box(Vector3(sx, 0.29, -2.0), Vector3(0.28, 0.05, 24.0), Color("#00E5FF"), 0.0, 0.05, 2.8, false)
+	# Passerelles d'observation Est & Ouest avec escaliers d'infiltration
+	_add_elevated_terrace(Vector3(-15.5, 0.95, -2.0), Vector3(9.5, 1.9, 18.0), Color("#2D3748"), Color("#00E5FF"), Vector3(1.0, 0.0, 0.0))
+	_add_elevated_terrace(Vector3(15.5, 0.95, -2.0), Vector3(9.5, 1.9, 18.0), Color("#2D3748"), Color("#FF2A4B"), Vector3(-1.0, 0.0, 0.0))
+	# Grand Coffre-Fort Blindé au fond de la salle (porte circulaire + anneaux lumineux)
+	_add_box(Vector3(0.0, 4.8, -16.5), Vector3(16.0, 9.6, 3.0), Color("#1E2636"), 0.45, 0.18)
+	_add_box(Vector3(0.0, 4.8, -14.8), Vector3(8.4, 7.6, 0.6), Color("#334155"), 0.65, 0.14)
+	var vault_ring := MeshInstance3D.new()
+	var vt := TorusMesh.new()
+	vt.inner_radius = 2.4
+	vt.outer_radius = 3.1
+	vault_ring.mesh = vt
+	vault_ring.material_override = BrickMat.abs_plastic(Color("#94A3B8"), 0.75, 0.14, 0.0)
+	vault_ring.position = Vector3(0.0, 4.6, -14.3)
+	vault_ring.rotation_degrees = Vector3(90.0, 0.0, 0.0)
+	add_child(vault_ring)
+	var vault_core := MeshInstance3D.new()
+	var vc := CylinderMesh.new()
+	vc.top_radius = 0.85
+	vc.bottom_radius = 0.85
+	vc.height = 0.45
+	vault_core.mesh = vc
+	vault_core.material_override = BrickMat.plasma_glow(Color("#FF2A4B"), 3.6)
+	vault_core.position = Vector3(0.0, 4.6, -14.1)
+	vault_core.rotation_degrees = Vector3(90.0, 0.0, 0.0)
+	add_child(vault_core)
+	animated_props.append(vault_ring)
+	# Écrans de contrôle & paraboles radars espions sur les tours latérales
+	for sx in [-12.0, 12.0]:
+		_add_box(Vector3(sx, 3.8, -14.5), Vector3(5.2, 3.2, 0.35), Color("#0F172A"), 0.2, 0.1)
+		_add_box(Vector3(sx, 3.8, -14.25), Vector3(4.6, 2.5, 0.12), Color("#0EA5E9"), 0.0, 0.08, 2.4, false)
+	var dish_l := _add_prop("res://artifacts/meshes/prop_radar_dish.obj", Vector3(-15.5, 2.6, -8.0), Color("#E2E8F0"), Vector3(-20.0, 35.0, 0.0), 1.8)
+	var dish_r := _add_prop("res://artifacts/meshes/prop_radar_dish.obj", Vector3(15.5, 2.6, -8.0), Color("#E2E8F0"), Vector3(-20.0, -35.0, 0.0), 1.8)
+	animated_props.append(dish_l)
+	animated_props.append(dish_r)
+	# Pylônes d'alerte lumineux
+	for pz in [-10.0, -2.0, 6.0]:
+		for sx in [-9.2, 9.2]:
+			_add_box(Vector3(sx, 2.6, pz), Vector3(0.9, 5.2, 0.9), Color("#334155"), 0.35, 0.16)
+			_add_box(Vector3(sx, 5.3, pz), Vector3(0.55, 0.45, 0.55), Color("#FF2A4B"), 0.0, 0.05, 4.0, false)
+	_spawn_force_objects([
+		[Vector3(-6.2, 0.25, 3.2), Color("#38BDF8"), "res://artifacts/meshes/crate.obj", 0.92],
+		[Vector3(6.2, 0.25, 3.2),  Color("#F59E0B"), "res://artifacts/meshes/crate.obj", 0.92],
 	])

@@ -18,7 +18,21 @@
 
 ---
 
-## Galerie — 100 Personnages, 10 Scènes 3D & Carrousel Interactif
+## NOUVEAU v2.0 — 11 Escape Games Coopératifs en Duo !
+
+Choisis **n'importe quel duo parmi les 100 héros LEGO** dans l'un des **11 thèmes** (dont la nouvelle salle **Q.G. Agent Secret & Coffre-Fort Laser**) : **tu commandes ton héros actif pendant que ton compagnon te suit automatiquement** ! Utilise **`Tab`** (`Y` manette) pour basculer entre tes 2 héros, **`C`** (`B` manette) pour lui dire **« Reste ici sur la dalle ! »** ou **« Suis-moi ! »**, et **`I`** pour un indice vocal en français HD !
+
+| **Escape Game Agent Secret : Lasers Rouges & Bombe à Désamorcer !** | **Escape Game Galaxie : Libérer BRIK-2 de la Cage Plasma !** |
+| :---: | :---: |
+| ![Escape Game Agent Secret : Q.G. lasers et bombe à désamorcer](docs/images/escape_agent_secret_laser.jpg) | ![Escape Game Galaxie : libérer BRIK-2 en duo sur les dalles coop](docs/images/escape_galaxie_prisonnier.jpg) |
+
+| **Escape Game Pirates : Le Grand Coffre Maudit du Galion !** |
+| :---: |
+| ![Escape Game Pirates : énigmes en duo et coffre au trésor sur l'île](docs/images/escape_pirates_coffre.jpg) |
+
+---
+
+## Galerie — 100 Personnages, 11 Scènes 3D & Carrousel Interactif
 
 ![Galerie interactive BrickTales Studio avec catégories et carrousel 3D](docs/images/gallery_carousel_ui.jpg)
 
@@ -72,11 +86,12 @@ cd BrickTalesStudio
 ### 3. Lancer BrickTales Studio en 1 clic !
 - **Lanceur unifié tout-en-un (recommandé) :** double-cliquez sur **`LANCER_BRICKTALES.cmd`** !
   - Démarre automatiquement le serveur **Voix FR HD** (`Remy HD`, `Vivienne HD`, `Eloise`) & **Conteur IA** local (`127.0.0.1:8745`), puis vous laisse choisir en 1 touche :
-    - **`1` — Galerie 100 Héros & 10 Grandes Scènes (72 × 64 m) + Carrousel 3D** *(défaut)* : 6 catégories, 10 mondes multi-niveaux avec escaliers, tenons à collecter, caisses Force, **Co-op 2 manettes USB**, **Micro Live (`V`)**, **Cerveau WebSocket `EB-JEPA` (`J`)**, vue panoramique (`P`), arène jouable (`Entrée`).
-    - **`2` — Film Duel 3 Minutes + Barres 100 PV (`-5 PV/coup`) + Conteur IA (`H`) + Mode Jeu (`G`)**.
-    - **`3` — Mode VR / Réalité Mixte Meta Quest 3S (`BrickTalesXR.tscn`, OpenXR)** : Diorama sur Table (1:18 Passthrough) ↔ Immersion Taille Minifig (1:1 avec Sabre LED en main droite !).
-    - **`4` — Studio Court-Métrage Vocal (`MovieMaker.tscn`)** : dicter son histoire au micro (`V`), monter les plans sur la timeline et **exporter en vrai film `.mp4` (H.264 + voix FR HD + musique douce)** !
-    - **`5` — Studio Conteur Libre** (`MainStudio.tscn`) · **`6` — Ouvrir le dossier des Films MP4 & Vidéos QA**.
+    - **`1` — NOUVEAU v2.0 : Escape Games Coopératifs (`EscapeGame.tscn`)** *(défaut)* : **11 missions d'énigmes** (*Agent Secret & Bombe à désamorcer, Galaxie Prisonnier BRIK-2 à libérer, Pirates Coffre au Trésor, Fusée en surchauffe, Monde Cubique, Super-Héros, Super Génial, Château, Temple Jungle, Base Polaire, Circuit Turbo*) avec choix de **2 héros** (l'un commandé, l'autre qui suit — `Tab`/`Y` switcher, `C`/`B` ordre Suis/Reste, `I` indice vocal, Co-op 2 manettes USB) !
+    - **`2` — Galerie 100 Héros & 11 Grandes Scènes (72 × 64 m) + Carrousel 3D** : 6 catégories, 11 mondes multi-niveaux avec escaliers, tenons à collecter, caisses Force, **Co-op 2 manettes USB**, **Micro Live (`V`)**, **Cerveau WebSocket `EB-JEPA` (`J`)**, vue panoramique (`P`), arène jouable (`Entrée`).
+    - **`3` — Film Duel 3 Minutes + Barres 100 PV (`-5 PV/coup`) + Conteur IA (`H`) + Mode Jeu (`G`)**.
+    - **`4` — Mode VR / Réalité Mixte Meta Quest 3S (`BrickTalesXR.tscn`, OpenXR)** : Diorama sur Table (1:18 Passthrough) ↔ Immersion Taille Minifig (1:1 avec Sabre LED en main droite !).
+    - **`5` — Studio Court-Métrage Vocal (`MovieMaker.tscn`)** : dicter son histoire au micro (`V`), monter les plans sur la timeline et **exporter en vrai film `.mp4` (H.264 + voix FR HD + musique douce)** !
+    - **`6` — Ouvrir le dossier des Films MP4 & Vidéos QA**.
 - **Raccourcis directs :** `lancer_galerie_100_heros.cmd` (Galerie), `lancer_studio_vocal.cmd` (Duel Vocal), ou `lancer_demo_combat_3min.cmd` (mode 100 % Godot seul) :
 ```bash
 godot --path godot_project scenes/StudioGallery.tscn
@@ -122,6 +137,7 @@ Voir le détail complet dans [docs/ROADMAP.md](docs/ROADMAP.md) et [docs/IMPLEME
 - [x] **Étape 4 (`v0.11`) — Consignes vocales en direct au micro :** Capture micro native Godot 4.7 (`AudioStreamMicrophone` + `AudioEffectRecord`, touche **`V`** ou bouton **Select** manette) → transcription française **`faster-whisper`** (`/api/live-command` & `/api/stt`) → filtre enfant + routeur d'intentions 3D (*« Léo, saute ! »*, *« Zara, utilise la Force ! »*, *« Allons sur l'île au trésor ! »*) exécuté immédiatement avec réponse vocale HD (et repli hors-ligne) !
 - [x] **Étape 5 (`v0.9`) :** **Réalité Virtuelle & Réalité Mixte Meta Quest 3S (`OpenXR`)** (`BrickTalesXR.tscn`, `export_presets.cfg` Android APK + PCVR) — **Mode Diorama sur Table (1:18 Passthrough MR)** ↔ **Mode Immersion Taille Minifig (1:1 avec sabre laser en main droite !)** *(export ONNX JEPA embarqué prévu après l'Étape 3b)*.
 - [x] **Étape 6 (`v1.0.0`) — Studio de Court-Métrage Vocal (« BrickTales Movie Maker ») :** `MovieMaker.tscn` + `story_engine/movie_exporter.py` — dicter son histoire au micro (`V`), générer un storyboard multi-scènes (100 héros / 10 mondes), réorganiser les plans sur la timeline, prévisualiser avec les voix FR HD et **exporter automatiquement en vrai film `.mp4` (H.264 + audio AAC stéréo + musique douce)** sans `ffmpeg.exe` externe !
+- [x] **Version `v2.0.0` — 11 Escape Games Coopératifs en Duo :** nouvelle 11e scène **Q.G. Agent Secret & Coffre-Fort Laser** (`qg_agent_secret`), catalogue de **11 missions Escape Game uniques** (`escape_missions_11.json`), moteur d'énigmes 3D (`escape_room_engine.gd` : 2 dalles coopératives + barrière laser physique + 3 bornes code couleur + clé flottante + bombe à désamorcer / prisonnier BRIK-2 à libérer / grand coffre au trésor) et `EscapeGame.tscn` (choix des 2 héros, compagnon intelligent qui suit ou reste en poste `C`, switch instantané `Tab`, indices vocaux `I`, Co-op 2 manettes) !
 
 ---
 
