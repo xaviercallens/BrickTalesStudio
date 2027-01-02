@@ -59,7 +59,7 @@ flowchart LR
   - **Pont WebSocket léger (`story_engine/jepa_bridge.py` ↔ `godot_project/scripts/jepa_npc_client.gd`)** : pilote **Capitaine Zara** (adversaire tactique autonome) et **BRIK-2** (compagnon autonome) dans une arène multi-salles avec visualisation pédagogique optionnelle des trajectoires latentes prédites (`J`), + **repli heuristique pur GDScript** si Python/PyTorch n'est pas lancé (dépôt public 100 % jouable sans installation lourde).
   - *Note :* l'**export ONNX embarqué** est réservé à l'Étape 5 (packaging autonome tout public & Meta Quest 3S).
 
-### Étape 4 — Consignes Vocales en Direct aux Personnages
+### Étape 4 — Consignes Vocales en Direct aux Personnages *(LIVRÉE — v0.11.0)*
 - **Réutilisation directe :**
   - `Oasis/Server_AI/transcription_service.py` (`faster-whisper` CUDA INT8 FR, ~0,5 Go VRAM) et `liaspeaking/core/speech_to_text_v2.py`.
   - `Oasis/Server_AI/npc_bipartite_brain.py` (Cerveau LLM → directives JSON temps réel).

@@ -34,9 +34,9 @@
 | :---: | :---: |
 | ![Mode Diorama sur Table Meta Quest 3S](docs/images/vr_quest3s_tabletop_diorama.jpg) | ![Mode Immersion Taille Minifig Meta Quest 3S avec sabre laser](docs/images/vr_quest3s_minifig_immersion.jpg) |
 
-| **Physique `Skeleton3D` / `SpringBoneSimulator3D` + Cerveau WebSocket `EB-JEPA` (Trajectoires 3D `J`)** |
-| :---: |
-| ![Cerveau EB-JEPA WebSocket, trajectoires prédites 3D, cape SpringBone et parade IK](docs/images/jepa_skeleton_ik_trajectories.jpg) |
+| **Physique `Skeleton3D` / `SpringBoneSimulator3D` + Cerveau WebSocket `EB-JEPA` (Trajectoires 3D `J`)** | **Consignes Vocales Live au Micro (`V`) exécutées en 3D + Réponse HD** |
+| :---: | :---: |
+| ![Cerveau EB-JEPA WebSocket, trajectoires prédites 3D, cape SpringBone et parade IK](docs/images/jepa_skeleton_ik_trajectories.jpg) | ![Consignes vocales en direct au micro exécutées par les personnages 3D](docs/images/voice_live_commands_hud.jpg) |
 
 | Duel 3D Éclairci + Points de Vie (`100 PV`, `-5 PV/coup`) | Sabres LED Polycarbonate (4 couleurs) |
 | :---: | :---: |
@@ -114,7 +114,7 @@ Voir le détail complet dans [docs/ROADMAP.md](docs/ROADMAP.md) et [docs/IMPLEME
 - [x] **Étape 2 (`v0.5` → `v0.7`) :** **Voix françaises naturelles HD, Conteur IA enfant, 100 Personnages & 10 Scènes 3D avec Galerie Carrousel** (`lancer_galerie_100_heros.cmd` & `lancer_studio_vocal.cmd`) : 54 pièces officielles LDraw CC BY 4.0, 100 héros en 6 univers (*Galaxie, Cubique, Corsaires, Ingénieurs, Super-Héros, Rigolos Super Génial*), 10 scènes 3D jouables, résolveur narratif vocal automatique, voix naturelles HD sans effet métallique (Remy/Vivienne/Eloise), décor éclairci, **Points de Vie (`100 PV`, `-5 PV/coup`)**, transitions $C^2$ et QA images + courtes vidéos 10 FPS !
 - [x] **Étape 3a (`v0.8` → `v0.9`) :** **Grandes scènes 72 × 64 m + briques `ReadyPlayerTogether`** : addon MIT **`PhantomCamera`**, fonderie runtime `.glb`/`.gltf` (`oasis_brick_foundry.gd`), gouverneur VRAM RTX 2070 / Quest 3S (`oasis_vram_governor.gd`) et **mode Co-op 2 joueurs** (2 manettes USB) !
 - [x] **Étape 3b (`v0.10`) — Physique & Cerveau JEPA :** `Skeleton3D` + `SpringBoneSimulator3D` (cape articulée 3 segments à inertie réelle) + cinématique inverse adaptative (parade sabre, visée Force & placage des pieds sur marches) + réactions d'impulsion Jolt + **pont WebSocket léger `EB-JEPA`** (`story_engine/jepa_bridge.py` ↔ `jepa_npc_client.gd`, touche **`J`** pour afficher les trajectoires latentes prédites en 3D, avec repli pur GDScript 0 dépendance) !
-- [ ] **Étape 4 :** **Consignes vocales en direct** au micro (*« Léo, saute sur le pont et soulève la caisse ! »*) exécutées immédiatement en 3D.
+- [x] **Étape 4 (`v0.11`) — Consignes vocales en direct au micro :** Capture micro native Godot 4.7 (`AudioStreamMicrophone` + `AudioEffectRecord`, touche **`V`** ou bouton **Select** manette) → transcription française **`faster-whisper`** (`/api/live-command` & `/api/stt`) → filtre enfant + routeur d'intentions 3D (*« Léo, saute ! »*, *« Zara, utilise la Force ! »*, *« Allons sur l'île au trésor ! »*) exécuté immédiatement avec réponse vocale HD (et repli hors-ligne) !
 - [x] **Étape 5 (`v0.9`) :** **Réalité Virtuelle & Réalité Mixte Meta Quest 3S (`OpenXR`)** (`BrickTalesXR.tscn`, `export_presets.cfg` Android APK + PCVR) — **Mode Diorama sur Table (1:18 Passthrough MR)** ↔ **Mode Immersion Taille Minifig (1:1 avec sabre laser en main droite !)** *(export ONNX JEPA embarqué prévu après l'Étape 3b)*.
 - [ ] **Étape 6 :** **Studio de Court-Métrage Vocal** — dicter les scènes et les personnages à la voix, monter son petit film et l'exporter en **MP4**.
 

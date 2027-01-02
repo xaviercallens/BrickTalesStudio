@@ -21,6 +21,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import live_voice_commands  # noqa: E402
 import voice_bridge  # noqa: E402
 
 HOST = "127.0.0.1"
@@ -91,6 +92,21 @@ class VoiceDirectorHandler(BaseHTTPRequestHandler):
             duel_path = voice_bridge.ROOT_DIR / "story_engine" / "examples" / "duel_3min.json"
             results = voice_bridge.prerender_story_voices(duel_path, out_subdir="duel_3min")
             self._send_json({"ok": True, "count": len(results), "results": results})
+            return
+
+        if self.path == "/api/live-command":
+            res = live_voice_commands.process_live_payload(data)
+            self._send_json(res, status=200)
+            return
+
+        if self.path == "/api/stt":
+            b64 = str(data.get("wav_base64", ""))
+            if not b64:
+                self._send_json({"ok": False, "error": "wav_base64 manquant"}, status=400)
+                return
+            import base64
+            res = live_voice_commands.transcribe_wav_bytes(base64.b64decode(b64))
+            self._send_json(res, status=200)
             return
 
         self._send_json({"error": "Not found"}, status=404)
