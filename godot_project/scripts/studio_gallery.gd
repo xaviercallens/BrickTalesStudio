@@ -10,6 +10,7 @@ const SceneBuilderScript := preload("res://scripts/scene_builder_10.gd")
 const VoiceClientScript := preload("res://scripts/voice_client.gd")
 const ForceThrowableScript := preload("res://artifacts/props/force_throwable.gd")
 const JepaClientScript := preload("res://scripts/jepa_npc_client.gd")
+const MicCmdScript := preload("res://scripts/mic_command_controller.gd")
 
 const DEMO_ACTIONS := [
 	"hero_super_pose", "slash_diag_120", "pirate_flourish", "mine_swing",
@@ -22,6 +23,7 @@ const DEMO_ACTIONS := [
 var scene_builder: SceneBuilderScript
 var voice_client: VoiceClientScript
 var jepa_client: JepaClientScript
+var mic_controller: MicCmdScript
 var jepa_ai_enabled: bool = true
 var jepa_viz_enabled: bool = false
 var jepa_attack_cooldown: float = 0.0
@@ -70,6 +72,12 @@ var play_arena_btn: Button
 var gallery_ui_root: Control
 var arena_hud_root: Control
 var arena_hp_label: Label
+var voice_mic_btn: Button
+var voice_cmd_input: LineEdit
+var voice_live_status: Label
+var voice_action_timer: float = 0.0
+var voice_action_name: String = ""
+var mic_btn_was_held: bool = false
 
 
 func _ready() -> void:
@@ -89,6 +97,13 @@ func _ready() -> void:
 	jepa_client.name = "JepaNpcClient"
 	add_child(jepa_client)
 
+	mic_controller = MicCmdScript.new()
+	mic_controller.name = "MicCommandController"
+	mic_controller.listening_changed.connect(_on_mic_listening_changed)
+	mic_controller.command_received.connect(_on_live_voice_command)
+	mic_controller.command_error.connect(_on_live_voice_error)
+	add_child(mic_controller)
+
 	if all_characters.size() >= 2:
 		hero1_cfg = all_characters[0]
 		hero2_cfg = all_characters[1]
@@ -100,6 +115,8 @@ func _ready() -> void:
 		call_deferred("_capture_gallery_ui_snap")
 	elif "--snap-jepa" in OS.get_cmdline_user_args():
 		call_deferred("_capture_jepa_qa_snap")
+	elif "--snap-voice-live" in OS.get_cmdline_user_args():
+		call_deferred("_capture_voice_live_qa_snap")
 
 
 func _capture_gallery_ui_snap() -> void:
@@ -144,6 +161,38 @@ func _capture_jepa_qa_snap() -> void:
 	var img := get_viewport().get_texture().get_image()
 	img.save_jpg(out_dir.path_join("jepa_skeleton_ik_trajectories.jpg"), 0.90)
 	print("[JEPA-QA] Saved jepa_skeleton_ik_trajectories.jpg!")
+	get_tree().quit(0)
+
+
+func _capture_voice_live_qa_snap() -> void:
+	_toggle_arena_play_mode()
+	jepa_ai_enabled = false
+	if is_instance_valid(showcase_hero) and is_instance_valid(showcase_partner):
+		showcase_hero.position = Vector3(-1.8, 0.0, 1.5)
+		showcase_partner.position = Vector3(2.4, 0.0, -0.8)
+	var cmd_txt := "Léo, saute sur le pont et utilise la Force !"
+	if voice_cmd_input:
+		voice_cmd_input.text = cmd_txt
+	_on_live_voice_command({
+		"ok": true,
+		"transcript": cmd_txt,
+		"target_actor": "hero1",
+		"action": "force_lift",
+		"move_vec": [0.0, -1.2],
+		"speaker_role": "leo",
+		"reply_text": "J'utilise la Force des briques ! Regarde ça !",
+		"audio_path": "",
+		"stt_engine": "faster-whisper",
+	})
+	for _i in range(20):
+		await get_tree().physics_frame
+	for _i in range(8):
+		await get_tree().process_frame
+	var out_dir := ProjectSettings.globalize_path("res://").path_join("../docs/images")
+	DirAccess.make_dir_recursive_absolute(out_dir)
+	var img := get_viewport().get_texture().get_image()
+	img.save_jpg(out_dir.path_join("voice_live_commands_hud.jpg"), 0.90)
+	print("[VOICE-LIVE-QA] Saved voice_live_commands_hud.jpg!")
 	get_tree().quit(0)
 
 
@@ -404,6 +453,58 @@ func _build_ui() -> void:
 	back_btn.pressed.connect(_toggle_arena_play_mode)
 	ah_row.add_child(back_btn)
 
+	# ── Barre de Consignes Vocales Live au Micro (Étape 4) ───────────────────
+	var voice_panel := PanelContainer.new()
+	voice_panel.anchor_left = 0.02
+	voice_panel.anchor_right = 0.98
+	voice_panel.anchor_top = 1.0
+	voice_panel.anchor_bottom = 1.0
+	voice_panel.offset_top = -104
+	voice_panel.offset_bottom = -12
+	voice_panel.add_theme_stylebox_override("panel", _make_card_style(Color(0.06, 0.09, 0.16, 0.90), Color("#38BDF8"), 2))
+	arena_hud_root.add_child(voice_panel)
+
+	var vp_v := VBoxContainer.new()
+	vp_v.add_theme_constant_override("separation", 6)
+	voice_panel.add_child(vp_v)
+
+	voice_live_status = Label.new()
+	voice_live_status.text = "Micro Live prêt : appuie sur V (ou Micro) et parle ! Ex: « Léo, saute ! » · « Zara, utilise la Force ! » · « Tous ensemble, on danse ! »"
+	voice_live_status.add_theme_font_size_override("font_size", 15)
+	voice_live_status.modulate = Color("#BAE6FD")
+	voice_live_status.clip_text = true
+	vp_v.add_child(voice_live_status)
+
+	var vp_row := HBoxContainer.new()
+	vp_row.add_theme_constant_override("separation", 10)
+	vp_v.add_child(vp_row)
+
+	voice_mic_btn = Button.new()
+	voice_mic_btn.text = "Micro Live (V)"
+	voice_mic_btn.custom_minimum_size = Vector2(150, 36)
+	voice_mic_btn.add_theme_stylebox_override("normal", _make_card_style(Color("#0284C7"), Color("#7DD3FC"), 2))
+	voice_mic_btn.pressed.connect(func() -> void:
+		if mic_controller:
+			mic_controller.toggle_listening()
+	)
+	vp_row.add_child(voice_mic_btn)
+
+	voice_cmd_input = LineEdit.new()
+	voice_cmd_input.placeholder_text = "Ou écris / dicte (Win+H) une consigne vocale en direct..."
+	voice_cmd_input.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	voice_cmd_input.text_submitted.connect(_on_voice_text_submitted)
+	vp_row.add_child(voice_cmd_input)
+
+	var send_cmd_btn := Button.new()
+	send_cmd_btn.text = "Exécuter en 3D"
+	send_cmd_btn.custom_minimum_size = Vector2(140, 36)
+	send_cmd_btn.add_theme_stylebox_override("normal", _make_card_style(Color("#15803D"), Color("#86EFAC"), 2))
+	send_cmd_btn.pressed.connect(func() -> void:
+		if voice_cmd_input:
+			_on_voice_text_submitted(voice_cmd_input.text)
+	)
+	vp_row.add_child(send_cmd_btn)
+
 
 func _add_tab_btn(parent: Node, tab_id: String, label_txt: String, col: Color) -> void:
 	var btn := Button.new()
@@ -663,6 +764,101 @@ func _open_xr_scene() -> void:
 	get_tree().change_scene_to_file("res://scenes/BrickTalesXR.tscn")
 
 
+func _on_voice_text_submitted(txt: String) -> void:
+	var cleaned := txt.strip_edges()
+	if cleaned.is_empty():
+		return
+	if voice_cmd_input:
+		voice_cmd_input.release_focus()
+	if voice_live_status:
+		voice_live_status.text = "Consigne envoyée : « %s »..." % cleaned
+	if mic_controller:
+		mic_controller.send_text_command(cleaned)
+
+
+func _on_mic_listening_changed(listening: bool) -> void:
+	if not voice_mic_btn or not voice_live_status:
+		return
+	if listening:
+		voice_mic_btn.text = "STOP & ENVOYER (V)"
+		voice_mic_btn.add_theme_stylebox_override("normal", _make_card_style(Color("#DC2626"), Color("#FCA5A5"), 2))
+		voice_live_status.text = "ÉCOUTE MICRO EN COURS... Parle clairement en français puis rappuie sur V !"
+		voice_live_status.modulate = Color("#FCA5A5")
+	else:
+		voice_mic_btn.text = "Micro Live (V)"
+		voice_mic_btn.add_theme_stylebox_override("normal", _make_card_style(Color("#0284C7"), Color("#7DD3FC"), 2))
+		voice_live_status.text = "Transcription vocale en cours (faster-whisper FR)..."
+		voice_live_status.modulate = Color("#FDE047")
+
+
+func _on_live_voice_error(msg: String) -> void:
+	if voice_live_status:
+		voice_live_status.text = "Micro : " + msg
+		voice_live_status.modulate = Color("#FDBA74")
+
+
+func _on_live_voice_command(d: Dictionary) -> void:
+	var transcript := str(d.get("transcript", ""))
+	var target_actor := str(d.get("target_actor", "hero1"))
+	var action := str(d.get("action", "cheer"))
+	var reply := str(d.get("reply_text", "C'est parti !"))
+	var audio_path := str(d.get("audio_path", ""))
+	var role := str(d.get("speaker_role", "leo"))
+	var switch_sc: Variant = d.get("switch_scene_id", null)
+
+	if switch_sc != null and not str(switch_sc).is_empty() and str(switch_sc) != selected_scene_id:
+		selected_scene_id = str(switch_sc)
+		scene_builder.build_scene(selected_scene_id, world_env)
+
+	var mv: Array = d.get("move_vec", [0.0, 0.0])
+	var impulse := Vector3(float(mv[0]), 0.0, float(mv[1])) if mv.size() >= 2 else Vector3.ZERO
+
+	var targets: Array[BrickCharScript] = []
+	if target_actor == "both":
+		if is_instance_valid(showcase_hero): targets.append(showcase_hero)
+		if is_instance_valid(showcase_partner): targets.append(showcase_partner)
+	elif target_actor == "hero2":
+		if is_instance_valid(showcase_partner): targets.append(showcase_partner)
+	else:
+		if is_instance_valid(showcase_hero): targets.append(showcase_hero)
+
+	for ch in targets:
+		if action == "jump_flip":
+			ch.velocity.y = 11.4
+			ch.velocity.x += impulse.x * 1.4
+			ch.velocity.z += impulse.z * 1.4
+			ch.set_action("jump_flip", true)
+			if ch == showcase_hero:
+				flip_timer = 0.75
+		elif action == "force_throw" or action == "force_lift":
+			if ch == showcase_hero:
+				_trigger_arena_force()
+			ch.set_action(action, true)
+			voice_action_name = action
+			voice_action_timer = 1.6
+		elif action == "slash_diag_120":
+			ch.set_action("slash_diag_120", true)
+			if ch == showcase_hero:
+				attack_timer = 0.85
+		else:
+			ch.velocity.x += impulse.x * 1.2
+			ch.velocity.z += impulse.z * 1.2
+			ch.set_action(action, true)
+			if ch == showcase_hero:
+				voice_action_name = action
+				voice_action_timer = 1.8
+
+	if voice_live_status:
+		voice_live_status.text = "Tu as dit : « %s »  ->  [%s] : « %s »" % [transcript, action, reply]
+		voice_live_status.modulate = Color("#86EFAC")
+
+	if voice_client:
+		if not audio_path.is_empty():
+			voice_client.play_audio_file(audio_path, role)
+		else:
+			voice_client.speak_live(role, reply)
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed and arena_play_mode:
 		if event.button_index == MOUSE_BUTTON_RIGHT:
@@ -670,8 +866,18 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		if arena_play_mode:
+			if voice_cmd_input and voice_cmd_input.has_focus():
+				if event.keycode == KEY_ESCAPE:
+					voice_cmd_input.release_focus()
+				return
 			if event.keycode == KEY_ESCAPE:
 				_toggle_arena_play_mode()
+			elif event.keycode == KEY_V:
+				if mic_controller:
+					mic_controller.toggle_listening()
+			elif event.keycode == KEY_T:
+				if voice_cmd_input:
+					voice_cmd_input.grab_focus()
 			elif event.keycode == KEY_R:
 				hero1_hp = 100
 				hero2_hp = 100
@@ -729,14 +935,21 @@ func _process(delta: float) -> void:
 func _physics_process(delta: float) -> void:
 	if not arena_play_mode or not is_instance_valid(showcase_hero):
 		return
-	var mx := Input.get_joy_axis(0, JOY_AXIS_LEFT_X)
-	var mz := Input.get_joy_axis(0, JOY_AXIS_LEFT_Y)
+	var typing_cmd := (voice_cmd_input != null and voice_cmd_input.has_focus())
+	var mic_joy_now := Input.is_joy_button_pressed(0, JOY_BUTTON_BACK)
+	if mic_joy_now and not mic_btn_was_held and mic_controller:
+		mic_controller.toggle_listening()
+	mic_btn_was_held = mic_joy_now
+
+	var mx := 0.0 if typing_cmd else Input.get_joy_axis(0, JOY_AXIS_LEFT_X)
+	var mz := 0.0 if typing_cmd else Input.get_joy_axis(0, JOY_AXIS_LEFT_Y)
 	if absf(mx) < 0.18: mx = 0.0
 	if absf(mz) < 0.18: mz = 0.0
-	if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_Q) or Input.is_key_pressed(KEY_LEFT): mx -= 1.0
-	if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT): mx += 1.0
-	if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_Z) or Input.is_key_pressed(KEY_UP): mz -= 1.0
-	if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN): mz += 1.0
+	if not typing_cmd:
+		if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_Q) or Input.is_key_pressed(KEY_LEFT): mx -= 1.0
+		if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT): mx += 1.0
+		if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_Z) or Input.is_key_pressed(KEY_UP): mz -= 1.0
+		if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN): mz += 1.0
 
 	var look_x := Input.get_joy_axis(0, JOY_AXIS_RIGHT_X)
 	if absf(look_x) > 0.2:
@@ -752,7 +965,7 @@ func _physics_process(delta: float) -> void:
 	showcase_hero.velocity.z = lerpf(showcase_hero.velocity.z, mv.z * 8.2, clampf(delta * 14.0, 0.0, 1.0))
 	if showcase_hero.is_on_floor():
 		jumps_left = 2
-	var jnow := Input.is_key_pressed(KEY_SPACE) or Input.is_joy_button_pressed(0, JOY_BUTTON_A)
+	var jnow := (not typing_cmd) and (Input.is_key_pressed(KEY_SPACE) or Input.is_joy_button_pressed(0, JOY_BUTTON_A))
 	if jnow and not jump_held and jumps_left > 0:
 		showcase_hero.velocity.y = 11.2 if jumps_left == 2 else 10.4
 		if jumps_left == 1:
@@ -771,7 +984,7 @@ func _physics_process(delta: float) -> void:
 	if mv.length() > 0.12:
 		showcase_hero.rotation.y = lerp_angle(showcase_hero.rotation.y, atan2(-mv.x, -mv.z), clampf(delta * 10.0, 0.0, 1.0))
 
-	if (Input.is_key_pressed(KEY_F) or Input.is_joy_button_pressed(0, JOY_BUTTON_X)) and attack_timer <= 0.0:
+	if (not typing_cmd) and (Input.is_key_pressed(KEY_F) or Input.is_joy_button_pressed(0, JOY_BUTTON_X)) and attack_timer <= 0.0:
 		attack_timer = 0.80
 		showcase_hero.set_action("slash_diag_120", true)
 		if is_instance_valid(showcase_partner) and showcase_hero.position.distance_to(showcase_partner.position) < 2.9:
@@ -779,7 +992,7 @@ func _physics_process(delta: float) -> void:
 			showcase_partner.set_action("knockback", true)
 			_update_arena_hud()
 
-	var fnow := Input.is_key_pressed(KEY_E) or Input.is_joy_button_pressed(0, JOY_BUTTON_LEFT_SHOULDER)
+	var fnow := (not typing_cmd) and (Input.is_key_pressed(KEY_E) or Input.is_joy_button_pressed(0, JOY_BUTTON_LEFT_SHOULDER))
 	if fnow and not force_held:
 		_trigger_arena_force()
 	force_held = fnow
@@ -787,10 +1000,13 @@ func _physics_process(delta: float) -> void:
 	attack_timer = maxf(0.0, attack_timer - delta)
 	flip_timer = maxf(0.0, flip_timer - delta)
 	force_throw_timer = maxf(0.0, force_throw_timer - delta)
+	voice_action_timer = maxf(0.0, voice_action_timer - delta)
 	if force_throw_timer > 0.0:
 		showcase_hero.set_action("force_throw")
 	elif is_instance_valid(held_object) and held_object.state == ForceThrowableScript.State.HELD:
 		showcase_hero.set_action("force_lift")
+	elif voice_action_timer > 0.0 and not voice_action_name.is_empty():
+		showcase_hero.set_action(voice_action_name)
 	elif attack_timer <= 0.0:
 		if flip_timer > 0.0:
 			showcase_hero.set_action("jump_flip")
