@@ -1,6 +1,8 @@
-# Godot 4+ cache & exports
+# Godot 4+ cache, heavy local XR vendor plugins & build outputs
 godot_project/.godot/
-godot_project/export_presets.cfg
+godot_project/addons/godot-xr-tools/
+godot_project/addons/godotopenxrvendors/
+build/
 *.import.tmp
 
 # Private family assets (e.g., Star Wars fan models kept strictly local)

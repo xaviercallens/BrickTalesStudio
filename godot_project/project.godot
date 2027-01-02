@@ -16,6 +16,10 @@ window/size/viewport_width=1280
 window/size/viewport_height=720
 window/stretch/mode="canvas_items"
 
+[editor_plugins]
+
+enabled=PackedStringArray("res://addons/phantom_camera/plugin.cfg")
+
 [physics]
 
 3d/physics_engine="Jolt Physics"
@@ -23,8 +27,22 @@ common/physics_ticks_per_second=60
 
 [rendering]
 
+renderer/rendering_method.mobile="mobile"
+textures/vram_compression/import_etc2_astc=true
 anti_aliasing/quality/msaa_3d=2
 anti_aliasing/quality/screen_space_aa=1
 lights_and_shadows/directional_shadow/size=4096
 lights_and_shadows/directional_shadow/soft_shadow_filter_quality=3
 environment/glow/upscale_mode=1
+
+[xr]
+
+openxr/enabled=false
+openxr/enabled.quest3s=true
+openxr/enabled.pcvr=true
+openxr/default_action_map="res://openxr_action_map.tres"
+openxr/reference_space=2
+openxr/environment_blend_mode=0
+openxr/extensions/meta/passthrough=true
+openxr/extensions/meta/hand_tracking_aim=true
+shaders/enabled=true

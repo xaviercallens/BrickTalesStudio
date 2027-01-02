@@ -176,6 +176,12 @@ func _build_ui() -> void:
 	header_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title_row.add_child(header_lbl)
 
+	var xr_btn := Button.new()
+	xr_btn.text = "VR Quest 3S (X)"
+	xr_btn.add_theme_stylebox_override("normal", _make_card_style(Color("#5B21B6"), Color("#C084FC"), 2))
+	xr_btn.pressed.connect(_open_xr_scene)
+	title_row.add_child(xr_btn)
+
 	var duel_btn := Button.new()
 	duel_btn.text = "Film Duel 3 min (D)"
 	duel_btn.pressed.connect(_open_duel_scene)
@@ -609,6 +615,10 @@ func _open_duel_scene() -> void:
 	get_tree().change_scene_to_file("res://scenes/DuelDemo.tscn")
 
 
+func _open_xr_scene() -> void:
+	get_tree().change_scene_to_file("res://scenes/BrickTalesXR.tscn")
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed and arena_play_mode:
 		if event.button_index == MOUSE_BUTTON_RIGHT:
@@ -638,6 +648,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				_toggle_arena_play_mode()
 			KEY_D:
 				_open_duel_scene()
+			KEY_X:
+				_open_xr_scene()
 
 
 func _process(delta: float) -> void:
@@ -732,7 +744,32 @@ func _physics_process(delta: float) -> void:
 			showcase_hero.set_action("guard")
 
 	if is_instance_valid(showcase_partner):
-		showcase_partner.look_at(Vector3(showcase_hero.position.x, showcase_partner.position.y, showcase_hero.position.z), Vector3.UP)
+		# Mode Co-op 2 Joueurs automatique : si une 2e manette USB (Joypad 1) est branchée, Joueur 2 contrôle Héros 2 !
+		var p2_x := Input.get_joy_axis(1, JOY_AXIS_LEFT_X)
+		var p2_z := Input.get_joy_axis(1, JOY_AXIS_LEFT_Y)
+		if absf(p2_x) > 0.22 or absf(p2_z) > 0.22 or Input.is_joy_button_pressed(1, JOY_BUTTON_A) or Input.is_joy_button_pressed(1, JOY_BUTTON_X):
+			var p2_mv := Vector3(p2_x if absf(p2_x) > 0.2 else 0.0, 0.0, p2_z if absf(p2_z) > 0.2 else 0.0)
+			if p2_mv.length() > 1.0:
+				p2_mv = p2_mv.normalized()
+			showcase_partner.velocity.x = lerpf(showcase_partner.velocity.x, p2_mv.x * 8.0, clampf(delta * 14.0, 0.0, 1.0))
+			showcase_partner.velocity.z = lerpf(showcase_partner.velocity.z, p2_mv.z * 8.0, clampf(delta * 14.0, 0.0, 1.0))
+			if showcase_partner.is_on_floor() and Input.is_joy_button_pressed(1, JOY_BUTTON_A):
+				showcase_partner.velocity.y = 10.8
+			if not showcase_partner.is_on_floor():
+				showcase_partner.velocity.y -= 21.0 * delta
+			showcase_partner.move_and_slide()
+			showcase_partner.position.x = clampf(showcase_partner.position.x, -28.0, 28.0)
+			showcase_partner.position.z = clampf(showcase_partner.position.z, -22.0, 22.0)
+			if p2_mv.length() > 0.15:
+				showcase_partner.rotation.y = lerp_angle(showcase_partner.rotation.y, atan2(-p2_mv.x, -p2_mv.z), clampf(delta * 10.0, 0.0, 1.0))
+				showcase_partner.set_action("run")
+			if Input.is_joy_button_pressed(1, JOY_BUTTON_X):
+				showcase_partner.set_action("slash_diag_120", true)
+				if showcase_partner.position.distance_to(showcase_hero.position) < 2.9:
+					hero1_hp = maxi(0, hero1_hp - 5)
+					_update_arena_hud()
+		else:
+			showcase_partner.look_at(Vector3(showcase_hero.position.x, showcase_partner.position.y, showcase_hero.position.z), Vector3.UP)
 
 	var desired := showcase_hero.position + Vector3(0.0, 3.8, 7.6).rotated(Vector3.UP, cam_yaw)
 	camera.position = camera.position.lerp(desired, clampf(delta * 6.0, 0.0, 1.0))
