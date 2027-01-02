@@ -83,9 +83,9 @@ Notre machine locale (`XAVGAMSRV`) possède une **NVIDIA RTX 2070 (8 GiB VRAM, a
   - Document d'architecture & matrice matérielle (`docs/ARCHITECTURE_V3_GENIE_WORLD.md`).
   - **Compositeur Sémantique de Mondes Infinis** (`world_genie/genie_world_bridge.py`) inspiré *Hy-World 3* : crée n'importe quel monde LEGO 3D depuis un prompt français ET l'édite en direct à la voix/texte (`ajoute un volcan`, `mets la nuit`, `ajoute un pont arc-en-ciel`, `ajoute un château de glace`, `supprime le dernier`).
   - **Scène 3D Interactive `GenieWorld.tscn`** : génération + édition live + exploration avec Léo & Zara + import `.glb` HY-World 2.0 + export en 1 clic de packs **Image-to-World Seed** (`1280×720` LingBot-World 2.0 & `864×480` Matrix-Game 4.0).
-- [ ] **`v3.1.0` (Connecteur HY-World 2.0 / 3 & Brickifier 3DGS) :**
-  - Script `world_genie/brickify_mesh.py` : voxelisation propre en vraies briques LDraw/MultiMesh depuis un `.glb` ou `.ply` 3DGS issu de HY-World 2.0 + placement automatique des dalles/lasers Escape Game.
-- [ ] **`v3.2.0` (Client Streaming Matrix-Game 4.0 / LingBot-World + GameWorld Score) :**
-  - Connecteur WebSocket bidirectionnel (clavier/manette Godot → frames JPEG/H.264 depuis un serveur GPU distant exécutant Matrix-Game 4.0) + harness de mesure *GameWorld Score* (fidélité des contrôles & stabilité des briques).
-- [x] **`v3.3.0` (Voie C — Bridge `EB-JEPA` → `NVIDIA Cosmos 3 Edge` 8 Go) :**
+- [x] **`v3.1.0` (Voie C — Bridge `EB-JEPA` → `NVIDIA Cosmos 3 Edge` 8 Go) :**
   - Évolution de `story_engine/jepa_bridge.py` + `world_genie/cosmos_edge_planner.py` : garde-fou VRAM 8 Go (`sm_75`, FP16/INT8/Q4_K_M, budget `<= 4 800 MiB`, zéro `bf16`), **Action Chunking 8 pas**, prédiction balistique d'esquive des projectiles de la Force, adaptateur HTTP `Cosmos 3 Edge` + export ONNX (`world_genie/export_cosmos_edge_onnx.py`) + repli `EB-JEPA` (< 1 ms/pas), bascule à chaud touche **`K`** dans Godot (`jepa_npc_client.gd`) — voir [docs/COSMOS3_EDGE_BRIDGE.md](COSMOS3_EDGE_BRIDGE.md).
+- [ ] **`v3.2.0` (Connecteur HY-World 2.0 / 3 & Brickifier 3DGS + Client Streaming Matrix-Game 4.0) :**
+  - Script `world_genie/brickify_mesh.py` : voxelisation propre en vraies briques LDraw/MultiMesh depuis un `.glb` ou `.ply` 3DGS issu de HY-World 2.0 + connecteur WebSocket bidirectionnel vers Matrix-Game 4.0 + harness *GameWorld Score*.
+- [ ] **`v3.3.0` (VR Quest 3S Hybride & Politiques Cosmos 3 Edge entraînées) :**
+  - Visite en Réalité Mixte Quest 3S des mondes générés par l'enfant + politiques ONNX/INT8 entraînées sur arène multi-salles.
