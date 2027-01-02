@@ -9,6 +9,7 @@ const BrickCharScript := preload("res://scripts/brick_character.gd")
 const SceneBuilderScript := preload("res://scripts/scene_builder_10.gd")
 const VoiceClientScript := preload("res://scripts/voice_client.gd")
 const ForceThrowableScript := preload("res://artifacts/props/force_throwable.gd")
+const JepaClientScript := preload("res://scripts/jepa_npc_client.gd")
 
 const DEMO_ACTIONS := [
 	"hero_super_pose", "slash_diag_120", "pirate_flourish", "mine_swing",
@@ -20,6 +21,10 @@ const DEMO_ACTIONS := [
 
 var scene_builder: SceneBuilderScript
 var voice_client: VoiceClientScript
+var jepa_client: JepaClientScript
+var jepa_ai_enabled: bool = true
+var jepa_viz_enabled: bool = false
+var jepa_attack_cooldown: float = 0.0
 var showcase_hero: BrickCharScript
 var showcase_partner: BrickCharScript
 
@@ -80,6 +85,10 @@ func _ready() -> void:
 	voice_client.name = "VoiceClient"
 	add_child(voice_client)
 
+	jepa_client = JepaClientScript.new()
+	jepa_client.name = "JepaNpcClient"
+	add_child(jepa_client)
+
 	if all_characters.size() >= 2:
 		hero1_cfg = all_characters[0]
 		hero2_cfg = all_characters[1]
@@ -89,6 +98,8 @@ func _ready() -> void:
 	_select_tab("all")
 	if "--snap-gallery" in OS.get_cmdline_user_args():
 		call_deferred("_capture_gallery_ui_snap")
+	elif "--snap-jepa" in OS.get_cmdline_user_args():
+		call_deferred("_capture_jepa_qa_snap")
 
 
 func _capture_gallery_ui_snap() -> void:
@@ -105,6 +116,34 @@ func _capture_gallery_ui_snap() -> void:
 	var img2 := get_viewport().get_texture().get_image()
 	img2.save_png(out_dir.path_join("ui_gallery_scenes.png"))
 	print("[UI-QA] Saved Gallery UI snapshots!")
+	get_tree().quit(0)
+
+
+func _capture_jepa_qa_snap() -> void:
+	# Active le mode Arène Jouable + Cerveau EB-JEPA + Trajectoires 3D + Cape SpringBone + Parade IK
+	_toggle_arena_play_mode()
+	jepa_ai_enabled = true
+	jepa_viz_enabled = true
+	if jepa_client:
+		jepa_client.set_debug_trajectory_visible(true)
+	if is_instance_valid(showcase_hero) and is_instance_valid(showcase_partner):
+		showcase_hero.position = Vector3(-2.4, 0.0, 2.2)
+		showcase_partner.position = Vector3(2.8, 0.0, -1.6)
+		showcase_hero.set_action("slash_diag_120", true)
+		showcase_partner.set_action("block", true)
+		showcase_partner.set_ik_target(showcase_hero.get_blade_tip_global_position(), "parry")
+		showcase_partner.apply_jolt_impulse(Vector3(0.45, 0.1, -0.35))
+	_update_arena_hud()
+	for _i in range(42):
+		await get_tree().physics_frame
+	_update_arena_hud()
+	for _i in range(8):
+		await get_tree().process_frame
+	var out_dir := ProjectSettings.globalize_path("res://").path_join("../docs/images")
+	DirAccess.make_dir_recursive_absolute(out_dir)
+	var img := get_viewport().get_texture().get_image()
+	img.save_jpg(out_dir.path_join("jepa_skeleton_ik_trajectories.jpg"), 0.90)
+	print("[JEPA-QA] Saved jepa_skeleton_ik_trajectories.jpg!")
 	get_tree().quit(0)
 
 
@@ -579,6 +618,8 @@ func _on_force_impact(_pos: Vector3, hit_target: Node3D) -> void:
 		hero2_hp = maxi(0, hero2_hp - 5)
 		stud_score += 250
 		showcase_partner.set_action("knockback", true)
+		var push_dir := (showcase_partner.global_position - showcase_hero.global_position).normalized()
+		showcase_partner.apply_jolt_impulse(push_dir * 2.4 + Vector3(0.0, 0.8, 0.0))
 		_update_arena_hud()
 
 
@@ -604,10 +645,13 @@ func _trigger_arena_force() -> void:
 
 
 func _update_arena_hud() -> void:
-	arena_hp_label.text = "%s : %d/100 PV  VS  %s : %d/100 PV  |  Tenons: %d  |  ZQSD: Explorer (72x64m) | Espace x2: Saut | F: Coup (-5 PV) | E: Force" % [
-		str(hero1_cfg.get("name", "Héros 1")), hero1_hp,
-		str(hero2_cfg.get("name", "Héros 2")), hero2_hp,
-		stud_score,
+	var jepa_tag := "OFF"
+	if jepa_ai_enabled and jepa_client:
+		jepa_tag = ("WS-JEPA" if jepa_client.ws_connected else "JEPA-Local") + ("+Traj" if jepa_viz_enabled else "")
+	arena_hp_label.text = "%s %d PV vs %s %d PV | %d★ | %s | F:Sabre E:Force J:JEPA" % [
+		str(hero1_cfg.get("name", "H1")).get_slice(" ", 0), hero1_hp,
+		str(hero2_cfg.get("name", "H2")).get_slice(" ", 0), hero2_hp,
+		stud_score, jepa_tag,
 	]
 
 
@@ -631,6 +675,18 @@ func _unhandled_input(event: InputEvent) -> void:
 			elif event.keycode == KEY_R:
 				hero1_hp = 100
 				hero2_hp = 100
+				_update_arena_hud()
+			elif event.keycode == KEY_J:
+				if not jepa_ai_enabled:
+					jepa_ai_enabled = true
+					jepa_viz_enabled = true
+				elif not jepa_viz_enabled:
+					jepa_viz_enabled = true
+				else:
+					jepa_viz_enabled = false
+					jepa_ai_enabled = false
+				if jepa_client:
+					jepa_client.set_debug_trajectory_visible(jepa_viz_enabled)
 				_update_arena_hud()
 			return
 		match event.keycode:
@@ -769,7 +825,39 @@ func _physics_process(delta: float) -> void:
 					hero1_hp = maxi(0, hero1_hp - 5)
 					_update_arena_hud()
 		else:
-			showcase_partner.look_at(Vector3(showcase_hero.position.x, showcase_partner.position.y, showcase_hero.position.z), Vector3.UP)
+			if jepa_ai_enabled and jepa_client:
+				jepa_attack_cooldown = maxf(0.0, jepa_attack_cooldown - delta)
+				var jcmd := jepa_client.step_agent(delta, showcase_partner, showcase_hero, showcase_hero.current_action, "duel")
+				var jvx := float(jcmd.get("vx", 0.0))
+				var jvz := float(jcmd.get("vz", 0.0))
+				showcase_partner.floor_max_angle = deg_to_rad(52.0)
+				showcase_partner.velocity.x = lerpf(showcase_partner.velocity.x, jvx, clampf(delta * 8.0, 0.0, 1.0))
+				showcase_partner.velocity.z = lerpf(showcase_partner.velocity.z, jvz, clampf(delta * 8.0, 0.0, 1.0))
+				if not showcase_partner.is_on_floor():
+					showcase_partner.velocity.y -= 21.0 * delta
+				showcase_partner.move_and_slide()
+				showcase_partner.position.x = clampf(showcase_partner.position.x, -26.0, 26.0)
+				showcase_partner.position.z = clampf(showcase_partner.position.z, -20.0, 20.0)
+				showcase_partner.look_at(Vector3(showcase_hero.position.x, showcase_partner.position.y, showcase_hero.position.z), Vector3.UP)
+
+				var jact := str(jcmd.get("action", "guard"))
+				var jik := str(jcmd.get("ik_mode", "none"))
+				if jik == "parry":
+					showcase_partner.set_ik_target(showcase_hero.get_blade_tip_global_position(), "parry")
+				else:
+					showcase_partner.clear_ik_target()
+				if jact == "slash_diag_120" and jepa_attack_cooldown <= 0.0:
+					jepa_attack_cooldown = 2.4
+					showcase_partner.set_action("slash_diag_120", true)
+					if showcase_partner.position.distance_to(showcase_hero.position) < 2.75:
+						hero1_hp = maxi(0, hero1_hp - 5)
+						showcase_hero.apply_jolt_impulse((showcase_hero.position - showcase_partner.position).normalized() * 1.4)
+						_update_arena_hud()
+				elif jact != "slash_diag_120":
+					showcase_partner.set_action(jact)
+			else:
+				showcase_partner.clear_ik_target()
+				showcase_partner.look_at(Vector3(showcase_hero.position.x, showcase_partner.position.y, showcase_hero.position.z), Vector3.UP)
 
 	var desired := showcase_hero.position + Vector3(0.0, 3.8, 7.6).rotated(Vector3.UP, cam_yaw)
 	camera.position = camera.position.lerp(desired, clampf(delta * 6.0, 0.0, 1.0))

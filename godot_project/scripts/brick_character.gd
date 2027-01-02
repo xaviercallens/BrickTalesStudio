@@ -41,7 +41,17 @@ var right_arm_pivot: Node3D
 var left_hand_pivot: Node3D
 var right_hand_pivot: Node3D
 var cape_pivot: Node3D
+var cape_skeleton: Skeleton3D
+var cape_spring_sim: SpringBoneSimulator3D
 var dome_pivot: Node3D
+
+# État IK adaptatif (parade sabre, ciblage Force & placage des pieds sur marches)
+var ik_mode: String = "none" # "none" | "parry" | "force" | "strike"
+var ik_world_target: Vector3 = Vector3.ZERO
+var _ik_blend: float = 0.0
+var _foot_ik_l: float = 0.0
+var _foot_ik_r: float = 0.0
+var _jolt_recoil_vel: Vector3 = Vector3.ZERO
 
 var blade_pivot: Node3D
 var blade_mesh: MeshInstance3D
@@ -305,16 +315,7 @@ func _build_ldraw_minifig() -> void:
 			pass
 
 	if not cape_color_hex.is_empty():
-		cape_pivot = Node3D.new()
-		cape_pivot.position = Vector3(0.0, 0.65, 0.21)
-		torso_pivot.add_child(cape_pivot)
-		var cape_panel := MeshInstance3D.new()
-		var cape_box := BoxMesh.new()
-		cape_box.size = Vector3(0.76, 1.04, 0.03)
-		cape_panel.mesh = cape_box
-		cape_panel.material_override = BrickMat.abs_plastic(Color(cape_color_hex), 0.01, 0.40, 0.0, 0.18)
-		cape_panel.position = Vector3(0.0, -0.52, 0.02)
-		cape_pivot.add_child(cape_panel)
+		_build_springbone_cape(Color(cape_color_hex))
 
 	# Bras Gauche + Main + Pouvoir de la Force / Bouclier
 	left_arm_mount = Node3D.new()
@@ -435,6 +436,58 @@ func _build_ldraw_minifig() -> void:
 		grip.add_child(gt)
 
 
+func _build_springbone_cape(cape_col: Color) -> void:
+	# Vrai Skeleton3D + SpringBoneSimulator3D natif Godot 4.7 (cape articulée 3 segments à inertie réelle !)
+	cape_pivot = Node3D.new()
+	cape_pivot.name = "CapePivot"
+	cape_pivot.position = Vector3(0.0, 0.65, 0.21)
+	torso_pivot.add_child(cape_pivot)
+
+	cape_skeleton = Skeleton3D.new()
+	cape_skeleton.name = "CapeSkeleton"
+	cape_pivot.add_child(cape_skeleton)
+
+	var b_root := cape_skeleton.add_bone("cape_root")
+	cape_skeleton.set_bone_rest(b_root, Transform3D(Basis.IDENTITY, Vector3(0.0, 0.0, 0.0)))
+	var b_mid := cape_skeleton.add_bone("cape_mid")
+	cape_skeleton.set_bone_parent(b_mid, b_root)
+	cape_skeleton.set_bone_rest(b_mid, Transform3D(Basis.IDENTITY, Vector3(0.0, -0.34, 0.03)))
+	var b_tip := cape_skeleton.add_bone("cape_tip")
+	cape_skeleton.set_bone_parent(b_tip, b_mid)
+	cape_skeleton.set_bone_rest(b_tip, Transform3D(Basis.IDENTITY, Vector3(0.0, -0.36, 0.04)))
+	cape_skeleton.reset_bone_poses()
+
+	cape_spring_sim = SpringBoneSimulator3D.new()
+	cape_spring_sim.name = "CapeSpringSim"
+	cape_spring_sim.set_setting_count(1)
+	cape_spring_sim.set_root_bone_name(0, "cape_root")
+	cape_spring_sim.set_end_bone_name(0, "cape_tip")
+	cape_spring_sim.set_extend_end_bone(0, true)
+	cape_spring_sim.set_end_bone_length(0, 0.34)
+	cape_spring_sim.set_stiffness(0, 0.58)
+	cape_spring_sim.set_drag(0, 0.34)
+	cape_spring_sim.set_gravity(0, 0.42)
+	cape_spring_sim.set_gravity_direction(0, Vector3(0.0, -1.0, 0.22))
+	cape_skeleton.add_child(cape_spring_sim)
+
+	var seg_specs := [
+		{"bone": "cape_root", "size": Vector3(0.70, 0.36, 0.028), "off": Vector3(0.0, -0.17, 0.02)},
+		{"bone": "cape_mid", "size": Vector3(0.76, 0.38, 0.026), "off": Vector3(0.0, -0.18, 0.02)},
+		{"bone": "cape_tip", "size": Vector3(0.84, 0.38, 0.024), "off": Vector3(0.0, -0.18, 0.02)},
+	]
+	for sp in seg_specs:
+		var att := BoneAttachment3D.new()
+		att.bone_name = str(sp["bone"])
+		cape_skeleton.add_child(att)
+		var panel := MeshInstance3D.new()
+		var pbox := BoxMesh.new()
+		pbox.size = sp["size"]
+		panel.mesh = pbox
+		panel.material_override = BrickMat.abs_plastic(cape_col, 0.01, 0.40, 0.0, 0.18)
+		panel.position = sp["off"]
+		att.add_child(panel)
+
+
 func _add_foot_sole_seal(leg_pivot: Node3D, col: Color) -> void:
 	# Ferme proprement le dessous creux du pied LDraw pour les plans en contre-plongée et sauts
 	var sole := MeshInstance3D.new()
@@ -502,6 +555,24 @@ func set_force_target(target: Node3D) -> void:
 	force_target_node = target
 
 
+func set_ik_target(world_pos: Vector3, mode: String = "parry") -> void:
+	ik_world_target = world_pos
+	ik_mode = mode
+
+
+func clear_ik_target() -> void:
+	ik_mode = "none"
+
+
+func apply_jolt_impulse(impulse: Vector3) -> void:
+	# Réaction physique hybride sur choc Force / sabre : transmet l'élan au torse & à la cape SpringBone
+	_jolt_recoil_vel += impulse
+	velocity += Vector3(impulse.x * 2.2, maxf(0.0, impulse.y * 1.4), impulse.z * 2.2)
+	if cape_spring_sim:
+		var dir := Vector3(impulse.x, -1.0, maxf(0.2, impulse.z)).normalized()
+		cape_spring_sim.set_gravity_direction(0, dir)
+
+
 func get_blade_tip_global_position() -> Vector3:
 	if blade_tip_marker and is_inside_tree():
 		return blade_tip_marker.global_position
@@ -559,12 +630,19 @@ func update_animation(delta: float) -> void:
 	torso_pivot.rotation = _sp_torso.step(delta, target_pose["torso_rot"])
 	head_pivot.rotation = _sp_head.step(delta, target_pose["head_rot"])
 
+	if _jolt_recoil_vel.length() > 0.02:
+		torso_pivot.rotation.x += clampf(-_jolt_recoil_vel.z * 0.18, -0.45, 0.45)
+		torso_pivot.rotation.z += clampf(_jolt_recoil_vel.x * 0.15, -0.35, 0.35)
+		_jolt_recoil_vel = _jolt_recoil_vel.lerp(Vector3.ZERO, clampf(delta * 7.5, 0.0, 1.0))
+
 	var leg_vec := _sp_legs.step(delta, Vector3(float(target_pose["l_leg_x"]), float(target_pose["r_leg_x"]), 0.0))
-	left_leg_pivot.rotation.x = leg_vec.x
-	right_leg_pivot.rotation.x = leg_vec.y
+	_update_foot_ground_ik(delta)
+	left_leg_pivot.rotation.x = leg_vec.x + _foot_ik_l
+	right_leg_pivot.rotation.x = leg_vec.y + _foot_ik_r
 
 	left_arm_pivot.rotation = _sp_larm.step(delta, target_pose["l_arm_rot"])
 	right_arm_pivot.rotation = _sp_rarm.step(delta, target_pose["r_arm_rot"])
+	_apply_adaptive_arm_ik(delta)
 
 	if right_hand_pivot:
 		var base_hand := Vector3(deg_to_rad(-45.0), 0.0, 0.0)
@@ -572,7 +650,11 @@ func update_animation(delta: float) -> void:
 		right_hand_pivot.rotation = base_hand + hand_off
 
 	if cape_pivot:
-		cape_pivot.rotation.x = _sp_cape.step_float(delta, float(target_pose["cape_x"]))
+		var spd_drag := clampf(Vector2(velocity.x, velocity.z).length() * 0.06, 0.0, 0.55)
+		cape_pivot.rotation.x = _sp_cape.step_float(delta, float(target_pose["cape_x"]) - spd_drag)
+		if cape_spring_sim:
+			var g_z := clampf(0.22 + spd_drag * 1.1, 0.18, 0.95)
+			cape_spring_sim.set_gravity_direction(0, Vector3(0.0, -1.0, g_z).normalized())
 
 	# 3. Traînée laser progressive de 120° exactement synchronisée avec la lame !
 	if slash_arc_mesh and slash_arc_mat:
@@ -584,6 +666,62 @@ func update_animation(delta: float) -> void:
 		slash_arc_mesh.rotation_degrees = target_pose["slash_plane_rot"]
 
 	_update_force_beam(delta)
+
+
+func _update_foot_ground_ik(delta: float) -> void:
+	# Placage dynamique des pieds sur marches et reliefs en briques (raycast Jolt par pied)
+	if not is_inside_tree() or not is_on_floor():
+		_foot_ik_l = lerpf(_foot_ik_l, 0.0, clampf(delta * 10.0, 0.0, 1.0))
+		_foot_ik_r = lerpf(_foot_ik_r, 0.0, clampf(delta * 10.0, 0.0, 1.0))
+		return
+	var space := get_world_3d().direct_space_state
+	if space == null:
+		return
+	var y_l := _raycast_foot_height(space, left_leg_pivot.global_position)
+	var y_r := _raycast_foot_height(space, right_leg_pivot.global_position)
+	var diff := clampf(y_l - y_r, -0.35, 0.35)
+	_foot_ik_l = lerpf(_foot_ik_l, diff * 0.95, clampf(delta * 12.0, 0.0, 1.0))
+	_foot_ik_r = lerpf(_foot_ik_r, -diff * 0.95, clampf(delta * 12.0, 0.0, 1.0))
+
+
+func _raycast_foot_height(space: PhysicsDirectSpaceState3D, foot_origin: Vector3) -> float:
+	var q := PhysicsRayQueryParameters3D.create(
+		foot_origin + Vector3(0.0, 0.35, 0.0),
+		foot_origin + Vector3(0.0, -0.85, 0.0),
+		1
+	)
+	var hit := space.intersect_ray(q)
+	if hit.is_empty():
+		return global_position.y
+	return float(hit["position"].y)
+
+
+func _apply_adaptive_arm_ik(delta: float) -> void:
+	# Cinématique inverse adaptative : parade sabre (bras droit) & visée télékinétique (bras gauche)
+	var active_target := Vector3.ZERO
+	var active_mode := ik_mode
+	if is_instance_valid(force_target_node) and force_target_node.visible:
+		active_mode = "force"
+		active_target = force_target_node.global_position + Vector3(0.0, 0.4, 0.0)
+	elif ik_mode != "none":
+		active_target = ik_world_target
+
+	var goal_blend := 1.0 if active_mode != "none" else 0.0
+	_ik_blend = lerpf(_ik_blend, goal_blend, clampf(delta * 10.0, 0.0, 1.0))
+	if _ik_blend < 0.02 or not is_inside_tree():
+		return
+
+	var local_t := torso_pivot.to_local(active_target)
+	var pitch := clampf(atan2(local_t.y - 0.46, maxf(0.25, -local_t.z)), -1.1, 1.25)
+	var yaw := clampf(atan2(local_t.x, maxf(0.25, -local_t.z)), -0.95, 0.95)
+
+	if active_mode == "force":
+		var desired_l := Vector3(1.15 + pitch * 0.55, yaw * 0.45, -0.18)
+		left_arm_pivot.rotation = left_arm_pivot.rotation.lerp(desired_l, _ik_blend * 0.72)
+	elif active_mode == "parry":
+		var desired_r := Vector3(1.35 + pitch * 0.45, -0.35 + yaw * 0.35, -0.42)
+		right_arm_pivot.rotation = right_arm_pivot.rotation.lerp(desired_r, _ik_blend * 0.78)
+		head_pivot.rotation.y = lerpf(head_pivot.rotation.y, clampf(-yaw * 0.5, -0.5, 0.5), _ik_blend * 0.6)
 
 
 func _update_force_beam(delta: float) -> void:
