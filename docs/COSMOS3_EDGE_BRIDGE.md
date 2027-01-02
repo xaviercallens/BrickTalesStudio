@@ -32,13 +32,26 @@ flowchart LR
 | **Plancher de sécurité VRAM** | `1 536 MiB` | Préserve Godot Forward+, Jolt & l'OS Windows |
 | **Budget max Cosmos 3 Edge** | `<= 4 800 MiB` | `min(4800, vram_total - 3072)` |
 
+### Profils de quantification Edge 8 Go recommandés
+
+| Profil Cosmos 3 Edge | Format / Précision | VRAM estimée | RTX 2070 (8 Go `sm_75`) | T4 (16 Go) | Ada/Hopper (`sm_89+`) |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| **`int4_gguf_2.4b`** *(recommandé 8 Go)* | INT4 / GGUF | ~2,2 Go | **Oui** | Oui | Oui |
+| **`int4_awq_4b`** | INT4 AWQ | ~3,4 Go | **Oui** *(si `>= 4,2 Go` libres)* | Oui | Oui |
+| **`fp16_reasoner_2.4b`** | FP16 natif | ~5,1 Go | Serré avec Godot | **Oui** | Oui |
+| **`fp8_edge_4b`** | FP8 natif | ~4,6 Go | Non (`sm_75` sans FP8 natif) | Non | **Oui** |
+| **`eb-jepa-run_s1`** | FP16 PyTorch | ~43,7 Mo | **Oui** | Oui | Oui |
+| **`cosmos-3-edge-physics`** | NumPy / GDScript pur | 0 Mo | **Oui (< 1 ms/pas)** | Oui | Oui |
+
+> **Action Chunking 8 pas (zéro blocage 60 Hz)** : chaque réponse renvoie également un bloc prédictif de 8 pas (`action_chunk` / `predicted_trajectory` sur `1,6 s`) consommé progressivement côté Godot entre deux paquets WebSocket.
+
 ---
 
 ## 3. Protocole WebSocket (`ws://127.0.0.1:8746`)
 
 ### Commandes de contrôle
-- **État & matériel :** `{"cmd": "health"}` → retourne `engine`, `backend_family`, `available_backends`, `edge_hw` et `probe_info`.
-- **Changement à chaud :** `{"cmd": "switch_backend", "backend": "cosmos-3-edge-onnx"}`.
+- **État & matériel :** `{"cmd": "health"}` ou `{"cmd": "capabilities"}` → retourne `engine`, `backend_family`, `available_backends`, `edge_hw` et `probe_info`.
+- **Changement à chaud :** `{"cmd": "switch_backend", "backend": "cosmos-3-edge-onnx"}` (alias `set_backend`).
 
 ### Requête de planification physique 3D
 ```json
