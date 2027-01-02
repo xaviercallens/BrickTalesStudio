@@ -21,6 +21,7 @@ HEALTH_URL = "http://127.0.0.1:8745/api/health"
 
 SCENES = {
     "escape": "res://scenes/EscapeGame.tscn",
+    "genie": "res://scenes/GenieWorld.tscn",
     "galerie": "res://scenes/StudioGallery.tscn",
     "duel": "res://scenes/DuelDemo.tscn",
     "xr": "res://scenes/BrickTalesXR.tscn",

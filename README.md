@@ -18,6 +18,18 @@
 
 ---
 
+## NOUVEAU v3.0 — BrickTales « Genie World » (Architecture World-Model Hybride)
+
+Invente **n'importe quel monde LEGO 3D infini à la voix**, modifie-le en direct façon **Hy-World 3 Composer** (*« ajoute un volcan doré »*, *« mets la nuit cosmique »*), importe tes scènes `.glb` **HY-World 2.0** avec collisions Jolt & shader ABS, et exporte en 1 clic (`S`) des **packs Image-to-World Seed** (`1280×720` pour **LingBot-World 2.0 / Reactor** et `864×480` pour **Matrix-Game 4.0**) !
+
+| **Genie World Studio v3.0 : Compositeur 3D Persistant + Export Seed LingBot / Matrix-Game** |
+| :---: |
+| ![Genie World v3.0 : Cité sous-marine de corail, volcan doré et pont arc-en-ciel générés en 3D](docs/images/genie_world_v3_composer.jpg) |
+
+> 📖 **Conseils d'architecture complets (HY-World 2.0/3, Matrix-Game 4.0, LingBot-World 2.0, NVIDIA Cosmos 3 & matrice matérielle RTX 2070 / T4 / RTX 5080) :** voir **[docs/ARCHITECTURE_V3_GENIE_WORLD.md](docs/ARCHITECTURE_V3_GENIE_WORLD.md)**.
+
+---
+
 ## NOUVEAU v2.0 — 11 Escape Games Coopératifs en Duo !
 
 Choisis **n'importe quel duo parmi les 100 héros LEGO** dans l'un des **11 thèmes** (dont la nouvelle salle **Q.G. Agent Secret & Coffre-Fort Laser**) : **tu commandes ton héros actif pendant que ton compagnon te suit automatiquement** ! Utilise **`Tab`** (`Y` manette) pour basculer entre tes 2 héros, **`C`** (`B` manette) pour lui dire **« Reste ici sur la dalle ! »** ou **« Suis-moi ! »**, et **`I`** pour un indice vocal en français HD !
@@ -138,6 +150,7 @@ Voir le détail complet dans [docs/ROADMAP.md](docs/ROADMAP.md) et [docs/IMPLEME
 - [x] **Étape 5 (`v0.9`) :** **Réalité Virtuelle & Réalité Mixte Meta Quest 3S (`OpenXR`)** (`BrickTalesXR.tscn`, `export_presets.cfg` Android APK + PCVR) — **Mode Diorama sur Table (1:18 Passthrough MR)** ↔ **Mode Immersion Taille Minifig (1:1 avec sabre laser en main droite !)** *(export ONNX JEPA embarqué prévu après l'Étape 3b)*.
 - [x] **Étape 6 (`v1.0.0`) — Studio de Court-Métrage Vocal (« BrickTales Movie Maker ») :** `MovieMaker.tscn` + `story_engine/movie_exporter.py` — dicter son histoire au micro (`V`), générer un storyboard multi-scènes (100 héros / 10 mondes), réorganiser les plans sur la timeline, prévisualiser avec les voix FR HD et **exporter automatiquement en vrai film `.mp4` (H.264 + audio AAC stéréo + musique douce)** sans `ffmpeg.exe` externe !
 - [x] **Version `v2.0.0` — 11 Escape Games Coopératifs en Duo :** nouvelle 11e scène **Q.G. Agent Secret & Coffre-Fort Laser** (`qg_agent_secret`), catalogue de **11 missions Escape Game uniques** (`escape_missions_11.json`), moteur d'énigmes 3D (`escape_room_engine.gd` : 2 dalles coopératives + barrière laser physique + 3 bornes code couleur + clé flottante + bombe à désamorcer / prisonnier BRIK-2 à libérer / grand coffre au trésor) et `EscapeGame.tscn` (choix des 2 héros, compagnon intelligent qui suit ou reste en poste `C`, switch instantané `Tab`, indices vocaux `I`, Co-op 2 manettes) !
+- [x] **Version `v3.0.0` — Fondation « Genie World » Hybride :** architecture complète ([docs/ARCHITECTURE_V3_GENIE_WORLD.md](docs/ARCHITECTURE_V3_GENIE_WORLD.md)), **Compositeur de Mondes 3D Infinis** style *Hy-World 3* (`world_genie/genie_world_bridge.py` + `GenieWorld.tscn`), import `.glb` **HY-World 2.0** (`OasisBrickFoundry` + Jolt + ABS) et export 1-clic de packs **Image-to-World Seed** (`1280×720` **LingBot-World 2.0 / Reactor** & `864×480` **Matrix-Game 4.0**) !
 
 ---
 
