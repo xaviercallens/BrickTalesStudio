@@ -22,6 +22,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import live_voice_commands  # noqa: E402
+import movie_exporter  # noqa: E402
 import voice_bridge  # noqa: E402
 
 HOST = "127.0.0.1"
@@ -106,6 +107,26 @@ class VoiceDirectorHandler(BaseHTTPRequestHandler):
                 return
             import base64
             res = live_voice_commands.transcribe_wav_bytes(base64.b64decode(b64))
+            self._send_json(res, status=200)
+            return
+
+        if self.path == "/api/movie/create":
+            prompt = str(data.get("prompt", "")).strip()
+            synth = bool(data.get("synthesize", True))
+            res = movie_exporter.build_movie_storyboard(prompt, synthesize=synth)
+            self._send_json(res, status=200)
+            return
+
+        if self.path == "/api/movie/export-mp4":
+            sb_path = Path(str(data.get("storyboard_path", "")))
+            fps = int(data.get("fps", 18))
+            if not sb_path.is_file():
+                self._send_json({"ok": False, "error": f"Storyboard introuvable : {sb_path}"}, status=400)
+                return
+            sb = json.loads(sb_path.read_text(encoding="utf-8"))
+            movie_dir = sb_path.parent
+            out_mp4 = movie_dir / f"{sb.get('slug', 'bricktales_film')}.mp4"
+            res = movie_exporter.mux_movie_mp4(movie_dir / "frames", sb, out_mp4, fps=fps)
             self._send_json(res, status=200)
             return
 

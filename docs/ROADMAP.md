@@ -75,7 +75,7 @@ flowchart LR
   - **Mode Immersion Minifig (VR)** : entrer à taille réelle dans le décor en briques avec sabre plasma en main !
   - Respect du verrou GPU partagé RTX 2070 pour PCVR et preset APK autonome Quest 3S.
 
-### Étape 6 — Studio de Court-Métrage Vocal (« BrickTales Movie Maker »)
+### Étape 6 — Studio de Court-Métrage Vocal (« BrickTales Movie Maker ») *(LIVRÉE — v1.0.0)*
 - **Réutilisation directe :**
   - `xaviercallens/SocrateAI-Flow-Studio` (Kids Mode FR, Lip-Sync & transitions caméra), `D:\xdev\BitDrumBox` (bruitages/musiques originales libres), Godot `--write-movie` + option rendu Blender Cycles OptiX.
 - **Livrables :**
