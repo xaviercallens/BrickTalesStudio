@@ -57,11 +57,13 @@ git clone https://github.com/xaviercallens/BrickTalesStudio.git
 cd BrickTalesStudio
 ```
 
-### 3. Lancer la Galerie 100 Héros & 10 Scènes OU le Studio Vocal !
-- **Galerie Carrousel 100 Héros & 10 Scènes :** double-cliquez sur **`lancer_galerie_100_heros.cmd`** (ou touche **`C`** dans le duel) pour parcourir les **6 catégories** (*Galaxie & Sabres, Monde Cubique, Corsaires & Trésors, Ingénieurs & Fusées, Super-Héros, Rigolos « Super Génial »*), choisir parmi **10 scènes 3D**, écouter les **voix françaises HD** (`V`), tester les mouvements (`M`) et **jouer immédiatement dans l'arène** (`Entrée`) !
-- **Studio Vocal (Duel 3 min + Conteur IA + Voix FR HD) :** double-cliquez sur **`lancer_studio_vocal.cmd`** !
-  - Prépare automatiquement les 3 voix françaises naturelles HD (**Remy HD**, **Vivienne HD**, **Eloise** + doux *bip-boup*), démarre le serveur Conteur IA local (`127.0.0.1:8745`) et ouvre le théâtre 3D Godot.
-- **Sans Python (mode 100 % Godot seul) :** double-cliquez sur `lancer_demo_combat_3min.cmd` ou lancez :
+### 3. Lancer BrickTales Studio en 1 clic !
+- **Lanceur unifié tout-en-un (recommandé) :** double-cliquez sur **`LANCER_BRICKTALES.cmd`** !
+  - Démarre automatiquement le serveur **Voix FR HD** (`Remy HD`, `Vivienne HD`, `Eloise`) & **Conteur IA** local (`127.0.0.1:8745`), puis vous laisse choisir en 1 touche :
+    - **`1` — Galerie 100 Héros & 10 Scènes + Carrousel 3D** *(défaut)* : 6 catégories, 10 scènes 3D, voix FR (`V`), mouvements (`M`), arène jouable (`Entrée`).
+    - **`2` — Film Duel 3 Minutes + Barres 100 PV (`-5 PV/coup`) + Conteur IA (`H`) + Mode Jeu (`G`)**.
+    - **`3` — Studio Conteur Libre** (`MainStudio.tscn`) · **`4` — Ouvrir les Vidéos & Images QA**.
+- **Raccourcis directs :** `lancer_galerie_100_heros.cmd` (Galerie), `lancer_studio_vocal.cmd` (Duel Vocal), ou `lancer_demo_combat_3min.cmd` (mode 100 % Godot seul) :
 ```bash
 godot --path godot_project scenes/StudioGallery.tscn
 ```
