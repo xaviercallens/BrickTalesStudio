@@ -95,4 +95,11 @@ flowchart LR
   - **Compositeur Sémantique de Mondes 3D Infinis** (`world_genie/genie_world_bridge.py` + `GenieWorld.tscn`) inspiré *Hy-World 3* : génération et édition vocale incrémentale de mondes LEGO 3D persistants avec physique Jolt.
   - **Import `.glb` HY-World 2.0** via `OasisBrickFoundry` (collisions Jolt + shader ABS verni).
   - **Exporteur de Packs Image-to-World Seed** (`1280×720` LingBot-World 2.0 / Reactor & `864×480` Matrix-Game 4.0).
-- **Jalons suivants :** `v3.1` Brickifier 3DGS/Mesh HY-World → LDraw · `v3.2` Streaming WebSocket Matrix-Game 4.0 + *GameWorld Score* · `v3.3` Pont Cosmos 3 Edge & VR Quest 3S hybride.
+- **Jalons suivants :** `v3.2` Brickifier 3DGS/Mesh HY-World → LDraw & Streaming WebSocket Matrix-Game 4.0 + *GameWorld Score* · `v3.3` VR Quest 3S hybride.
+
+### Version 3.1 — Voie C : Pont Physique Unifié `EB-JEPA → NVIDIA Cosmos 3 Edge` *(LIVRÉE — v3.1.0)*
+- **Documentation complète :** [docs/COSMOS3_EDGE_BRIDGE.md](COSMOS3_EDGE_BRIDGE.md).
+- **Livrables `v3.1.0` :**
+  - **Planificateur physique 3D Edge 8 Go (`sm_75`)** (`world_genie/cosmos_edge_planner.py`) : sonde `nvidia-smi` (`bf16_supported=false`, plancher VRAM `1 536 MiB`, budget `<= 4 800 MiB`), prédiction balistique 3D des projectiles Force (`hazards`), esquive sautée parabolique (`jump_flip`), barrière laser `escape_coop`.
+  - **Exportateur ONNX léger** (`world_genie/export_cosmos_edge_onnx.py`) : politique neurale `CosmosEdgePolicyNet` vérifiée via `onnxruntime` (`renders/models/cosmos_edge_policy.onnx`, hors Git).
+  - **Backends WebSocket interchangeables à chaud** (`story_engine/jepa_bridge.py` ↔ `jepa_npc_client.gd`, touche **`K`** en arène) : `cosmos-3-edge-physics` ↔ `cosmos-3-edge-onnx` ↔ `cosmos-3-edge-http` (`COSMOS_EDGE_URL`) ↔ `eb-jepa-run_s1` ↔ `eb-jepa-mpc-lite`.

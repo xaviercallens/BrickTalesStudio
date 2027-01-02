@@ -115,6 +115,8 @@ func _ready() -> void:
 		call_deferred("_capture_gallery_ui_snap")
 	elif "--snap-jepa" in OS.get_cmdline_user_args():
 		call_deferred("_capture_jepa_qa_snap")
+	elif "--snap-cosmos-edge" in OS.get_cmdline_user_args():
+		call_deferred("_capture_cosmos_edge_qa_snap")
 	elif "--snap-voice-live" in OS.get_cmdline_user_args():
 		call_deferred("_capture_voice_live_qa_snap")
 
@@ -161,6 +163,34 @@ func _capture_jepa_qa_snap() -> void:
 	var img := get_viewport().get_texture().get_image()
 	img.save_jpg(out_dir.path_join("jepa_skeleton_ik_trajectories.jpg"), 0.90)
 	print("[JEPA-QA] Saved jepa_skeleton_ik_trajectories.jpg!")
+	get_tree().quit(0)
+
+
+func _capture_cosmos_edge_qa_snap() -> void:
+	# Active Cosmos 3 Edge + trajectoires 3D + lancer Force vers Zara pour déclencher l'esquive balistique !
+	_toggle_arena_play_mode()
+	jepa_ai_enabled = true
+	jepa_viz_enabled = true
+	if jepa_client:
+		jepa_client.set_debug_trajectory_visible(true)
+	if is_instance_valid(showcase_hero) and is_instance_valid(showcase_partner):
+		showcase_hero.position = Vector3(-2.8, 0.0, 1.8)
+		showcase_partner.position = Vector3(2.8, 0.0, -1.2)
+		showcase_hero.set_action("force_throw", true)
+		var cand := scene_builder.find_nearest_grabbable(showcase_hero.global_position, 14.0)
+		if cand:
+			cand.global_position = Vector3(-1.1, 1.45, 0.9)
+			cand.force_throw_at(showcase_partner.global_position + Vector3(0.0, 1.0, 0.0), showcase_partner, 11.5)
+	for _i in range(18):
+		await get_tree().physics_frame
+	_update_arena_hud()
+	for _i in range(6):
+		await get_tree().process_frame
+	var out_dir := ProjectSettings.globalize_path("res://").path_join("../docs/images")
+	DirAccess.make_dir_recursive_absolute(out_dir)
+	var img := get_viewport().get_texture().get_image()
+	img.save_jpg(out_dir.path_join("cosmos3_edge_physics_evasion.jpg"), 0.90)
+	print("[COSMOS3-QA] Saved cosmos3_edge_physics_evasion.jpg | status=", jepa_client.get_status_text() if jepa_client else "none")
 	get_tree().quit(0)
 
 
@@ -766,8 +796,8 @@ func _trigger_arena_force() -> void:
 func _update_arena_hud() -> void:
 	var jepa_tag := "OFF"
 	if jepa_ai_enabled and jepa_client:
-		jepa_tag = ("WS-JEPA" if jepa_client.ws_connected else "JEPA-Local") + ("+Traj" if jepa_viz_enabled else "")
-	arena_hp_label.text = "%s %d PV vs %s %d PV | %d★ | %s | F:Sabre E:Force J:JEPA" % [
+		jepa_tag = jepa_client.get_hud_badge(jepa_viz_enabled)
+	arena_hp_label.text = "%s %d PV vs %s %d PV | %d★ | %s | F:Sabre E:Force J:JEPA K:Cosmos" % [
 		str(hero1_cfg.get("name", "H1")).get_slice(" ", 0), hero1_hp,
 		str(hero2_cfg.get("name", "H2")).get_slice(" ", 0), hero2_hp,
 		stud_score, jepa_tag,
@@ -924,6 +954,13 @@ func _unhandled_input(event: InputEvent) -> void:
 				if jepa_client:
 					jepa_client.set_debug_trajectory_visible(jepa_viz_enabled)
 				_update_arena_hud()
+			elif event.keycode == KEY_K:
+				if jepa_client:
+					var next_b := jepa_client.cycle_backend()
+					if voice_live_status:
+						voice_live_status.text = "Voie C — Backend physique basculé : %s (%s)" % [next_b, jepa_client.get_status_text()]
+						voice_live_status.modulate = Color("#A5F3FC")
+				_update_arena_hud()
 			return
 		match event.keycode:
 			KEY_LEFT:
@@ -1079,12 +1116,22 @@ func _physics_process(delta: float) -> void:
 		else:
 			if jepa_ai_enabled and jepa_client:
 				jepa_attack_cooldown = maxf(0.0, jepa_attack_cooldown - delta)
-				var jcmd := jepa_client.step_agent(delta, showcase_partner, showcase_hero, showcase_hero.current_action, "duel")
+				var hazards: Array = []
+				for ft in scene_builder.throwables:
+					if is_instance_valid(ft) and ft.visible and (ft.state == ForceThrowableScript.State.THROWN or ft.state == ForceThrowableScript.State.HELD):
+						var hv: Vector3 = ft.throw_velocity if ft.state == ForceThrowableScript.State.THROWN else Vector3.ZERO
+						hazards.append([ft.global_position.x, ft.global_position.y, ft.global_position.z, hv.x, hv.y, hv.z, 0.85])
+				var jcmd := jepa_client.step_agent(
+					delta, showcase_partner, showcase_hero, showcase_hero.current_action,
+					"duel", [], hazards
+				)
 				var jvx := float(jcmd.get("vx", 0.0))
 				var jvz := float(jcmd.get("vz", 0.0))
 				showcase_partner.floor_max_angle = deg_to_rad(52.0)
 				showcase_partner.velocity.x = lerpf(showcase_partner.velocity.x, jvx, clampf(delta * 8.0, 0.0, 1.0))
 				showcase_partner.velocity.z = lerpf(showcase_partner.velocity.z, jvz, clampf(delta * 8.0, 0.0, 1.0))
+				if bool(jcmd.get("jump", false)) and showcase_partner.is_on_floor():
+					showcase_partner.velocity.y = 10.6
 				if not showcase_partner.is_on_floor():
 					showcase_partner.velocity.y -= 21.0 * delta
 				showcase_partner.move_and_slide()
@@ -1095,7 +1142,15 @@ func _physics_process(delta: float) -> void:
 				var jact := str(jcmd.get("action", "guard"))
 				var jik := str(jcmd.get("ik_mode", "none"))
 				if jik == "parry":
-					showcase_partner.set_ik_target(showcase_hero.get_blade_tip_global_position(), "parry")
+					var ik_arr: Variant = jcmd.get("ik_target", [])
+					var ik_pt: Vector3 = showcase_hero.get_blade_tip_global_position()
+					if typeof(ik_arr) == TYPE_ARRAY and ik_arr.size() >= 3:
+						ik_pt = Vector3(float(ik_arr[0]), float(ik_arr[1]), float(ik_arr[2]))
+					showcase_partner.set_ik_target(ik_pt, "parry")
+				elif jik == "force":
+					var ik_arr2: Variant = jcmd.get("ik_target", [])
+					if typeof(ik_arr2) == TYPE_ARRAY and ik_arr2.size() >= 3:
+						showcase_partner.set_ik_target(Vector3(float(ik_arr2[0]), float(ik_arr2[1]), float(ik_arr2[2])), "force")
 				else:
 					showcase_partner.clear_ik_target()
 				if jact == "slash_diag_120" and jepa_attack_cooldown <= 0.0:

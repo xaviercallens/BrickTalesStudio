@@ -87,5 +87,5 @@ Notre machine locale (`XAVGAMSRV`) possède une **NVIDIA RTX 2070 (8 GiB VRAM, a
   - Script `world_genie/brickify_mesh.py` : voxelisation propre en vraies briques LDraw/MultiMesh depuis un `.glb` ou `.ply` 3DGS issu de HY-World 2.0 + placement automatique des dalles/lasers Escape Game.
 - [ ] **`v3.2.0` (Client Streaming Matrix-Game 4.0 / LingBot-World + GameWorld Score) :**
   - Connecteur WebSocket bidirectionnel (clavier/manette Godot → frames JPEG/H.264 depuis un serveur GPU distant exécutant Matrix-Game 4.0) + harness de mesure *GameWorld Score* (fidélité des contrôles & stabilité des briques).
-- [ ] **`v3.3.0` (Bridge NVIDIA Cosmos 3 Edge + VR Quest 3S Hybride) :**
-  - Couplage physique `Cosmos 3 Edge` sur `jepa_bridge.py` + visite en Réalité Mixte Quest 3S des mondes générés par l'enfant !
+- [x] **`v3.3.0` (Voie C — Bridge `EB-JEPA` → `NVIDIA Cosmos 3 Edge` 8 Go) :**
+  - Évolution de `story_engine/jepa_bridge.py` + `world_genie/cosmos_edge_planner.py` : garde-fou VRAM 8 Go (`sm_75`, FP16/INT8/Q4_K_M, budget `<= 4 800 MiB`, zéro `bf16`), **Action Chunking 8 pas**, prédiction balistique d'esquive des projectiles de la Force, adaptateur HTTP `Cosmos 3 Edge` + export ONNX (`world_genie/export_cosmos_edge_onnx.py`) + repli `EB-JEPA` (< 1 ms/pas), bascule à chaud touche **`K`** dans Godot (`jepa_npc_client.gd`) — voir [docs/COSMOS3_EDGE_BRIDGE.md](COSMOS3_EDGE_BRIDGE.md).

@@ -59,6 +59,12 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Lanceur unifié BrickTales Studio")
     parser.add_argument("--mode", choices=list(SCENES.keys()), default="galerie")
     parser.add_argument("--preset", default=os.environ.get("BRICKTALES_VOICE_PRESET", "naturel_hd"))
+    parser.add_argument(
+        "--jepa-backend",
+        default=os.environ.get("BRICKTALES_JEPA_BACKEND", "auto"),
+        choices=["auto", "cosmos-3-edge-physics", "cosmos-3-edge-onnx", "cosmos-3-edge-http", "eb-jepa-run_s1", "eb-jepa-mpc-lite"],
+        help="Backend physique Voie C (EB-JEPA -> NVIDIA Cosmos 3 Edge 8 Go)",
+    )
     parser.add_argument("--openxr", action="store_true", help="Active le casque OpenXR (Meta Quest 3S Link / SteamVR)")
     parser.add_argument("--dry-run", action="store_true", help="Vérifie l'environnement sans ouvrir Godot")
     args = parser.parse_args()
@@ -103,13 +109,16 @@ def main() -> int:
     if jepa_script.is_file():
         jkw = {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == "nt" else {}
         jepa_proc = subprocess.Popen(
-            [sys.executable, str(jepa_script)],
+            [sys.executable, str(jepa_script), "--backend", args.jepa_backend],
             cwd=str(ROOT_DIR),
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
             **jkw,
         )
-        print("[BrickTales] Pont WebSocket EB-JEPA actif sur ws://127.0.0.1:8746 (touche J en arène)")
+        print(
+            f"[BrickTales] Pont WebSocket Voie C (EB-JEPA -> Cosmos 3 Edge, backend={args.jepa_backend}) "
+            "actif sur ws://127.0.0.1:8746 (J:Traj / K:Backend)"
+        )
 
     print(f"[BrickTales] Lancement de {scene_res} ...")
     godot_cmd = [godot, "--path", str(ROOT_DIR / "godot_project")]
