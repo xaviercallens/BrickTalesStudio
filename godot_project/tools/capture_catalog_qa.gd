@@ -111,15 +111,20 @@ func _run_all_qa() -> void:
 		scene_builder.build_scene(sid, world_env)
 		await _wait_frames(3)
 		var defs: Array = sc.get("default_heroes", ["leo", "zara", "brik2"])
-		var xs := [-2.2, 0.0, 2.2]
+		var xs := [-2.6, 0.0, 2.6]
 		var yaws := [158.0, 180.0, 202.0]
 		for k in range(mini(3, defs.size())):
 			var cid: String = str(defs[k])
 			if char_by_id.has(cid):
 				var cfg: Dictionary = char_by_id[cid]
-				_spawn(cfg, Vector3(xs[k], 0.25, 0.5), yaws[k], str(cfg.get("signature_action", "hero_super_pose")))
-		cam.look_at_from_position(Vector3(0.0, 3.8, 8.8), Vector3(0.0, 1.5, -1.2), Vector3.UP)
-		await _snap("scenes/scene_%02d_%s.png" % [i + 1, sid], "Scène %02d/10 : %s" % [i + 1, str(sc.get("name", sid))])
+				_spawn(cfg, Vector3(xs[k], 0.25, 1.4), yaws[k], str(cfg.get("signature_action", "hero_super_pose")))
+		cam.look_at_from_position(Vector3(0.0, 9.2, 20.5), Vector3(0.0, 2.6, -5.5), Vector3.UP)
+		await _snap("scenes/scene_%02d_%s.png" % [i + 1, sid], "Grande Scène %02d/10 : %s (72x64 m)" % [i + 1, str(sc.get("name", sid))])
+
+	if "--scenes-only" in OS.get_cmdline_user_args():
+		print("[CAT-QA] SCENES-ONLY DONE!")
+		get_tree().quit(0)
+		return
 
 	# 2. CAPTURE DES 100 PERSONNAGES (6 PLANCHES PAR CATÉGORIE — TOUS LES 100 VISIBLES !)
 	scene_builder.build_scene("cite_super_genial", world_env)
