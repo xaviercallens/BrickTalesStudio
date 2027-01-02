@@ -22,9 +22,9 @@
 
 ![Galerie interactive BrickTales Studio avec catégories et carrousel 3D](docs/images/gallery_carousel_ui.jpg)
 
-| Les 10 Scènes 3D LEGO (54 pièces LDraw CC BY 4.0) |
+| Les 10 Grandes Scènes 3D LEGO Explorables (72 × 64 m, 54 pièces LDraw CC BY 4.0) |
 | :---: |
-| ![Les 10 scènes 3D LEGO open-source](docs/images/all_10_scenes_sheet.jpg) |
+| ![Les 10 grandes scènes 3D LEGO open-source](docs/images/all_10_scenes_sheet.jpg) |
 
 | Les 100 Personnages Pré-générés (6 Catégories Thématiques) |
 | :---: |
@@ -60,7 +60,7 @@ cd BrickTalesStudio
 ### 3. Lancer BrickTales Studio en 1 clic !
 - **Lanceur unifié tout-en-un (recommandé) :** double-cliquez sur **`LANCER_BRICKTALES.cmd`** !
   - Démarre automatiquement le serveur **Voix FR HD** (`Remy HD`, `Vivienne HD`, `Eloise`) & **Conteur IA** local (`127.0.0.1:8745`), puis vous laisse choisir en 1 touche :
-    - **`1` — Galerie 100 Héros & 10 Scènes + Carrousel 3D** *(défaut)* : 6 catégories, 10 scènes 3D, voix FR (`V`), mouvements (`M`), arène jouable (`Entrée`).
+    - **`1` — Galerie 100 Héros & 10 Grandes Scènes (72 × 64 m) + Carrousel 3D** *(défaut)* : 6 catégories, 10 mondes multi-niveaux avec escaliers, tenons à collecter & caisses Force, voix FR (`V`), mouvements (`M`), vue panoramique (`P`), arène jouable (`Entrée`).
     - **`2` — Film Duel 3 Minutes + Barres 100 PV (`-5 PV/coup`) + Conteur IA (`H`) + Mode Jeu (`G`)**.
     - **`3` — Studio Conteur Libre** (`MainStudio.tscn`) · **`4` — Ouvrir les Vidéos & Images QA**.
 - **Raccourcis directs :** `lancer_galerie_100_heros.cmd` (Galerie), `lancer_studio_vocal.cmd` (Duel Vocal), ou `lancer_demo_combat_3min.cmd` (mode 100 % Godot seul) :

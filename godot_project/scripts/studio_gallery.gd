@@ -8,6 +8,7 @@ extends Node3D
 const BrickCharScript := preload("res://scripts/brick_character.gd")
 const SceneBuilderScript := preload("res://scripts/scene_builder_10.gd")
 const VoiceClientScript := preload("res://scripts/voice_client.gd")
+const ForceThrowableScript := preload("res://artifacts/props/force_throwable.gd")
 
 const DEMO_ACTIONS := [
 	"hero_super_pose", "slash_diag_120", "pirate_flourish", "mine_swing",
@@ -38,10 +39,16 @@ var hero2_cfg: Dictionary = {}
 var action_cycle_idx: int = 0
 var turntable_angle: float = 0.0
 var arena_play_mode: bool = false
+var panoramic_view: bool = false
 var hero1_hp: int = 100
 var hero2_hp: int = 100
+var stud_score: int = 0
 var attack_timer: float = 0.0
 var flip_timer: float = 0.0
+var force_throw_timer: float = 0.0
+var force_held: bool = false
+var held_object: ForceThrowableScript = null
+var cam_yaw: float = 0.0
 var jumps_left: int = 2
 var jump_held: bool = false
 
@@ -65,6 +72,8 @@ func _ready() -> void:
 
 	scene_builder = SceneBuilderScript.new()
 	scene_builder.name = "SceneBuilder10"
+	scene_builder.stud_collected.connect(_on_stud_collected)
+	scene_builder.force_object_impact.connect(_on_force_impact)
 	add_child(scene_builder)
 
 	voice_client = VoiceClientScript.new()
@@ -542,19 +551,57 @@ func _toggle_arena_play_mode() -> void:
 	arena_play_mode = not arena_play_mode
 	gallery_ui_root.visible = not arena_play_mode
 	arena_hud_root.visible = arena_play_mode
+	held_object = null
 	if arena_play_mode:
 		hero1_hp = 100
 		hero2_hp = 100
+		cam_yaw = 0.0
 		_spawn_showcase_pair(hero1_cfg, hero2_cfg)
 		_update_arena_hud()
 	else:
 		_refresh_selection()
 
 
+func _on_stud_collected(val: int) -> void:
+	stud_score += val
+	if arena_play_mode:
+		_update_arena_hud()
+
+
+func _on_force_impact(_pos: Vector3, hit_target: Node3D) -> void:
+	if arena_play_mode and is_instance_valid(hit_target) and hit_target == showcase_partner:
+		hero2_hp = maxi(0, hero2_hp - 5)
+		stud_score += 250
+		showcase_partner.set_action("knockback", true)
+		_update_arena_hud()
+
+
+func _trigger_arena_force() -> void:
+	if not is_instance_valid(showcase_hero):
+		return
+	if is_instance_valid(held_object) and held_object.state == ForceThrowableScript.State.HELD:
+		var tpos := showcase_hero.global_position + (-showcase_hero.global_transform.basis.z) * 14.0 + Vector3(0.0, 1.1, 0.0)
+		var tnode: Node3D = null
+		if is_instance_valid(showcase_partner) and showcase_hero.global_position.distance_to(showcase_partner.global_position) < 18.0:
+			tpos = showcase_partner.global_position + Vector3(0.0, 1.1, 0.0)
+			tnode = showcase_partner
+		held_object.force_throw_at(tpos, tnode, 19.0)
+		showcase_hero.set_force_target(null)
+		held_object = null
+		force_throw_timer = 0.45
+		return
+	var cand := scene_builder.find_nearest_grabbable(showcase_hero.global_position, 11.0)
+	if cand:
+		cand.force_grab(showcase_hero, showcase_hero.saber_color)
+		held_object = cand
+		showcase_hero.set_force_target(cand)
+
+
 func _update_arena_hud() -> void:
-	arena_hp_label.text = "%s : %d/100 PV   VS   %s : %d/100 PV   |   ZQSD : Bouger | Espace (x2) : Saut | F : Coup (-5 PV)" % [
+	arena_hp_label.text = "%s : %d/100 PV  VS  %s : %d/100 PV  |  Tenons: %d  |  ZQSD: Explorer (72x64m) | Espace x2: Saut | F: Coup (-5 PV) | E: Force" % [
 		str(hero1_cfg.get("name", "Héros 1")), hero1_hp,
 		str(hero2_cfg.get("name", "Héros 2")), hero2_hp,
+		stud_score,
 	]
 
 
@@ -563,6 +610,10 @@ func _open_duel_scene() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.pressed and arena_play_mode:
+		if event.button_index == MOUSE_BUTTON_RIGHT:
+			_trigger_arena_force()
+		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		if arena_play_mode:
 			if event.keycode == KEY_ESCAPE:
@@ -581,6 +632,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				_play_selected_voice()
 			KEY_M:
 				_cycle_hero_action()
+			KEY_P:
+				panoramic_view = not panoramic_view
 			KEY_ENTER, KEY_KP_ENTER:
 				_toggle_arena_play_mode()
 			KEY_D:
@@ -598,8 +651,9 @@ func _process(delta: float) -> void:
 		showcase_partner.update_animation(delta)
 
 	if not arena_play_mode:
-		var cam_t := Vector3(-0.35, 1.35, 0.2) if active_tab != "scenes" else Vector3(0.0, 1.6, -1.2)
-		var cam_p := Vector3(0.45, 2.25, 4.9) if active_tab != "scenes" else Vector3(sin(turntable_angle * 0.35) * 1.4, 4.2, 9.2)
+		var is_wide := (active_tab == "scenes" or panoramic_view)
+		var cam_t := Vector3(0.0, 2.5, -5.5) if is_wide else Vector3(-0.35, 1.35, 0.2)
+		var cam_p := Vector3(sin(turntable_angle * 0.30) * 3.8, 9.0, 19.5) if is_wide else Vector3(0.45, 2.25, 4.9)
 		camera.position = camera.position.lerp(cam_p, clampf(delta * 4.0, 0.0, 1.0))
 		camera.look_at(cam_t, Vector3.UP)
 
@@ -607,23 +661,32 @@ func _process(delta: float) -> void:
 func _physics_process(delta: float) -> void:
 	if not arena_play_mode or not is_instance_valid(showcase_hero):
 		return
-	var mx := 0.0
-	var mz := 0.0
+	var mx := Input.get_joy_axis(0, JOY_AXIS_LEFT_X)
+	var mz := Input.get_joy_axis(0, JOY_AXIS_LEFT_Y)
+	if absf(mx) < 0.18: mx = 0.0
+	if absf(mz) < 0.18: mz = 0.0
 	if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_Q) or Input.is_key_pressed(KEY_LEFT): mx -= 1.0
 	if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT): mx += 1.0
 	if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_Z) or Input.is_key_pressed(KEY_UP): mz -= 1.0
 	if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN): mz += 1.0
-	var mv := Vector3(mx, 0.0, mz)
+
+	var look_x := Input.get_joy_axis(0, JOY_AXIS_RIGHT_X)
+	if absf(look_x) > 0.2:
+		cam_yaw -= look_x * delta * 2.2
+
+	var mv := Vector3(mx, 0.0, mz).rotated(Vector3.UP, cam_yaw)
 	if mv.length() > 1.0:
 		mv = mv.normalized()
 
-	showcase_hero.velocity.x = lerpf(showcase_hero.velocity.x, mv.x * 6.5, clampf(delta * 14.0, 0.0, 1.0))
-	showcase_hero.velocity.z = lerpf(showcase_hero.velocity.z, mv.z * 6.5, clampf(delta * 14.0, 0.0, 1.0))
+	showcase_hero.floor_max_angle = deg_to_rad(52.0)
+	showcase_hero.floor_snap_length = 0.25
+	showcase_hero.velocity.x = lerpf(showcase_hero.velocity.x, mv.x * 8.2, clampf(delta * 14.0, 0.0, 1.0))
+	showcase_hero.velocity.z = lerpf(showcase_hero.velocity.z, mv.z * 8.2, clampf(delta * 14.0, 0.0, 1.0))
 	if showcase_hero.is_on_floor():
 		jumps_left = 2
 	var jnow := Input.is_key_pressed(KEY_SPACE) or Input.is_joy_button_pressed(0, JOY_BUTTON_A)
 	if jnow and not jump_held and jumps_left > 0:
-		showcase_hero.velocity.y = 10.4 if jumps_left == 2 else 9.8
+		showcase_hero.velocity.y = 11.2 if jumps_left == 2 else 10.4
 		if jumps_left == 1:
 			flip_timer = 0.55
 		jumps_left -= 1
@@ -631,8 +694,11 @@ func _physics_process(delta: float) -> void:
 	if not showcase_hero.is_on_floor():
 		showcase_hero.velocity.y -= 21.0 * delta
 	showcase_hero.move_and_slide()
-	showcase_hero.position.x = clampf(showcase_hero.position.x, -10.0, 10.0)
-	showcase_hero.position.z = clampf(showcase_hero.position.z, -5.5, 5.5)
+	showcase_hero.position.x = clampf(showcase_hero.position.x, -28.0, 28.0)
+	showcase_hero.position.z = clampf(showcase_hero.position.z, -22.0, 22.0)
+	if showcase_hero.position.y < -1.5:
+		showcase_hero.position = Vector3(0.0, 1.5, 0.0)
+		showcase_hero.velocity = Vector3.ZERO
 
 	if mv.length() > 0.12:
 		showcase_hero.rotation.y = lerp_angle(showcase_hero.rotation.y, atan2(-mv.x, -mv.z), clampf(delta * 10.0, 0.0, 1.0))
@@ -645,9 +711,19 @@ func _physics_process(delta: float) -> void:
 			showcase_partner.set_action("knockback", true)
 			_update_arena_hud()
 
+	var fnow := Input.is_key_pressed(KEY_E) or Input.is_joy_button_pressed(0, JOY_BUTTON_LEFT_SHOULDER)
+	if fnow and not force_held:
+		_trigger_arena_force()
+	force_held = fnow
+
 	attack_timer = maxf(0.0, attack_timer - delta)
 	flip_timer = maxf(0.0, flip_timer - delta)
-	if attack_timer <= 0.0:
+	force_throw_timer = maxf(0.0, force_throw_timer - delta)
+	if force_throw_timer > 0.0:
+		showcase_hero.set_action("force_throw")
+	elif is_instance_valid(held_object) and held_object.state == ForceThrowableScript.State.HELD:
+		showcase_hero.set_action("force_lift")
+	elif attack_timer <= 0.0:
 		if flip_timer > 0.0:
 			showcase_hero.set_action("jump_flip")
 		elif mv.length() > 0.15:
@@ -658,6 +734,6 @@ func _physics_process(delta: float) -> void:
 	if is_instance_valid(showcase_partner):
 		showcase_partner.look_at(Vector3(showcase_hero.position.x, showcase_partner.position.y, showcase_hero.position.z), Vector3.UP)
 
-	var desired := showcase_hero.position + Vector3(0.0, 3.2, 6.4)
+	var desired := showcase_hero.position + Vector3(0.0, 3.8, 7.6).rotated(Vector3.UP, cam_yaw)
 	camera.position = camera.position.lerp(desired, clampf(delta * 6.0, 0.0, 1.0))
-	camera.look_at(showcase_hero.position + Vector3(0.0, 1.3, 0.0), Vector3.UP)
+	camera.look_at(showcase_hero.position + Vector3(0.0, 1.4, 0.0), Vector3.UP)
