@@ -151,11 +151,17 @@ Voir le détail complet dans [docs/ROADMAP.md](docs/ROADMAP.md) et [docs/IMPLEME
 - [x] **Étape 6 (`v1.0.0`) — Studio de Court-Métrage Vocal (« BrickTales Movie Maker ») :** `MovieMaker.tscn` + `story_engine/movie_exporter.py` — dicter son histoire au micro (`V`), générer un storyboard multi-scènes (100 héros / 10 mondes), réorganiser les plans sur la timeline, prévisualiser avec les voix FR HD et **exporter automatiquement en vrai film `.mp4` (H.264 + audio AAC stéréo + musique douce)** sans `ffmpeg.exe` externe !
 - [x] **Version `v2.0.0` — 11 Escape Games Coopératifs en Duo :** nouvelle 11e scène **Q.G. Agent Secret & Coffre-Fort Laser** (`qg_agent_secret`), catalogue de **11 missions Escape Game uniques** (`escape_missions_11.json`), moteur d'énigmes 3D (`escape_room_engine.gd` : 2 dalles coopératives + barrière laser physique + 3 bornes code couleur + clé flottante + bombe à désamorcer / prisonnier BRIK-2 à libérer / grand coffre au trésor) et `EscapeGame.tscn` (choix des 2 héros, compagnon intelligent qui suit ou reste en poste `C`, switch instantané `Tab`, indices vocaux `I`, Co-op 2 manettes) !
 - [x] **Version `v3.0.0` — Fondation « Genie World » Hybride :** architecture complète ([docs/ARCHITECTURE_V3_GENIE_WORLD.md](docs/ARCHITECTURE_V3_GENIE_WORLD.md)), **Compositeur de Mondes 3D Infinis** style *Hy-World 3* (`world_genie/genie_world_bridge.py` + `GenieWorld.tscn`), import `.glb` **HY-World 2.0** (`OasisBrickFoundry` + Jolt + ABS) et export 1-clic de packs **Image-to-World Seed** (`1280×720` **LingBot-World 2.0 / Reactor** & `864×480` **Matrix-Game 4.0**) !
+- [x] **Version `v3.1.0` — Voie C : `EB-JEPA → NVIDIA Cosmos 3 Edge` (8 Go VRAM `sm_75`) :** planificateur physique 3D local (`world_genie/cosmos_edge_planner.py`), exportateur ONNX léger (`world_genie/export_cosmos_edge_onnx.py`), esquive balistique 3D des projectiles Force + saut parabolique, protection laser `escape_coop`, bascule à chaud des backends (touche **`K`** en arène : `Cosmos3-Edge` ↔ `Cosmos3-ONNX` ↔ `EB-JEPA`) et documentation complète ([docs/COSMOS3_EDGE_BRIDGE.md](docs/COSMOS3_EDGE_BRIDGE.md)) !
+
+| **Voie C (`v3.1.0`) : NVIDIA Cosmos 3 Edge — Esquive Balistique 3D d'un Projectile Force** |
+| :---: |
+| ![Cosmos 3 Edge : prédiction balistique 3D et trajectoire d'esquive sautée](docs/images/cosmos3_edge_physics_evasion.jpg) |
 
 ---
 
 ## Documentation & Outils
 
+- [docs/ARCHITECTURE_V3_GENIE_WORLD.md](docs/ARCHITECTURE_V3_GENIE_WORLD.md) & [docs/COSMOS3_EDGE_BRIDGE.md](docs/COSMOS3_EDGE_BRIDGE.md) — Architecture Genie World v3 & Pont Physique `EB-JEPA → Cosmos 3 Edge`.
 - [docs/ROADMAP.md](docs/ROADMAP.md) — Feuille de route complète des 6 étapes.
 - [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md) — Architecture globale du studio.
 - [docs/PHYSICAL_BRICK_MODEL.md](docs/PHYSICAL_BRICK_MODEL.md) — Modèle physique réel LDraw (`1 LDU = 0,4 mm`) & conventions d'articulation.

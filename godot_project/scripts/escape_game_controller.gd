@@ -16,6 +16,7 @@ const SceneBuilderScript := preload("res://scripts/scene_builder_10.gd")
 const EscapeEngineScript := preload("res://scripts/escape_room_engine.gd")
 const VoiceClientScript := preload("res://scripts/voice_client.gd")
 const ForceThrowableScript := preload("res://artifacts/props/force_throwable.gd")
+const JepaClientScript := preload("res://scripts/jepa_npc_client.gd")
 
 @onready var camera: Camera3D = $MainCamera
 @onready var world_env: WorldEnvironment = $WorldEnvironment
@@ -23,6 +24,7 @@ const ForceThrowableScript := preload("res://artifacts/props/force_throwable.gd"
 var scene_builder: SceneBuilderScript
 var escape_engine: EscapeEngineScript
 var voice_client: VoiceClientScript
+var cosmos_client: JepaClientScript
 
 var all_missions: Array = []
 var all_characters: Array = []
@@ -87,6 +89,10 @@ func _ready() -> void:
 	voice_client = VoiceClientScript.new()
 	voice_client.name = "VoiceClient"
 	add_child(voice_client)
+
+	cosmos_client = JepaClientScript.new()
+	cosmos_client.name = "CosmosEdgeClient"
+	add_child(cosmos_client)
 
 	_build_ui()
 	_select_mission(0)
@@ -700,10 +706,23 @@ func _physics_process(delta: float) -> void:
 		companion.rotation.y = lerp_angle(companion.rotation.y, atan2(-p2_mv.x, -p2_mv.z), clampf(delta * 10.0, 0.0, 1.0))
 		companion.set_action("run")
 	elif not companion_hold:
-		# Suit le leader en gardant une distance amicale de ~2.3 m
+		# Suit le leader via Cosmos 3 Edge (`escape_coop`) en évitant la barrière laser active !
 		var to_leader := Vector3(leader.position.x - companion.position.x, 0.0, leader.position.z - companion.position.z)
 		var dist := to_leader.length()
-		if dist > 2.4:
+		if cosmos_client and cosmos_client.ws_connected and dist > 2.4:
+			var lz := escape_engine.laser_z if not escape_engine.step1_done else 9999.0
+			var ccmd := cosmos_client.step_agent(delta, companion, leader, leader.current_action, "escape_coop", [], [], lz)
+			var cvx := float(ccmd.get("vx", 0.0))
+			var cvz := float(ccmd.get("vz", 0.0))
+			companion.velocity.x = lerpf(companion.velocity.x, cvx, clampf(delta * 10.0, 0.0, 1.0))
+			companion.velocity.z = lerpf(companion.velocity.z, cvz, clampf(delta * 10.0, 0.0, 1.0))
+			if bool(ccmd.get("jump", false)) and companion.is_on_floor():
+				companion.velocity.y = 10.2
+			if Vector2(cvx, cvz).length() > 0.35:
+				companion.rotation.y = lerp_angle(companion.rotation.y, atan2(-cvx, -cvz), clampf(delta * 9.0, 0.0, 1.0))
+			if not escape_engine.mission_finished:
+				companion.set_action("run" if Vector2(cvx, cvz).length() > 0.9 else "idle")
+		elif dist > 2.4:
 			var dir := to_leader / dist
 			var spd := clampf((dist - 1.8) * 3.8, 2.0, 7.6)
 			companion.velocity.x = lerpf(companion.velocity.x, dir.x * spd, clampf(delta * 10.0, 0.0, 1.0))
