@@ -1,29 +1,37 @@
 @echo off
 chcp 65001 >nul
 cd /d "%~dp0"
-title BrickTales Studio v2.0 - 11 Escape Games Cooperatifs, 100 Heros, VR Quest 3S & Films MP4
+title BrickTales Studio v3.0 - Genie World, 11 Escape Games, 100 Heros, VR Quest 3S & Films MP4
 
 echo.
 echo  =========================================================================
-echo     BRICKTALES STUDIO v2.0 - 11 ESCAPE GAMES, 100 HEROS, VR & FILMS MP4 !
+echo     BRICKTALES STUDIO v3.0 - GENIE WORLD, ESCAPE GAMES, VR ^& FILMS MP4 !
 echo  =========================================================================
 echo.
-echo    [1] NOUVEAU v2.0 : ESCAPE GAMES COOPERATIFS (11 Themes : Agent Secret, Galaxie, Pirates...)
-echo    [2] Galerie 100 Heros ^& 11 Grandes Scenes (72x64m) + Micro Live (V) + JEPA (J)
-echo    [3] Film Duel 3 Minutes + Barres 100 PV + Conteur IA (H) + Mode Jeu (G)
-echo    [4] Mode VR / Realite Mixte Meta Quest 3S (Diorama Table ^& Immersion 1:1)
-echo    [5] Studio Court-Metrage Vocal (Dicter un film + Montage + Export MP4 !)
-echo    [6] Ouvrir le dossier des Films MP4 ^& Videos QA
+echo    [1] ESCAPE GAMES COOPERATIFS v2.0 (11 Themes : Agent Secret, Galaxie, Pirates...)
+echo    [2] NOUVEAU v3.0 : GENIE WORLD (Mondes LEGO Infinis, Compositeur Hy-World ^& Seed LingBot/Matrix-Game)
+echo    [3] Galerie 100 Heros ^& 11 Grandes Scenes (72x64m) + Micro Live (V) + JEPA (J)
+echo    [4] Film Duel 3 Minutes + Barres 100 PV + Conteur IA (H) + Mode Jeu (G)
+echo    [5] Mode VR / Realite Mixte Meta Quest 3S (Diorama Table ^& Immersion 1:1)
+echo    [6] Studio Court-Metrage Vocal (Dicter un film + Montage + Export MP4 !)
+echo    [7] Ouvrir le dossier des Seeds Genie World / Films MP4
 echo.
-set "CHOIX=1"
-set /p "CHOIX=Choisis un numero (1-6) puis Entree [defaut=1] : "
+set "CHOIX=2"
+set /p "CHOIX=Choisis un numero (1-7) puis Entree [defaut=2] : "
 
-if "%CHOIX%"=="2" goto :GALERIE
-if "%CHOIX%"=="3" goto :DUEL
-if "%CHOIX%"=="4" goto :XR
-if "%CHOIX%"=="5" goto :MOVIE
-if "%CHOIX%"=="6" goto :QA
-goto :ESCAPE
+if "%CHOIX%"=="1" goto :ESCAPE
+if "%CHOIX%"=="3" goto :GALERIE
+if "%CHOIX%"=="4" goto :DUEL
+if "%CHOIX%"=="5" goto :XR
+if "%CHOIX%"=="6" goto :MOVIE
+if "%CHOIX%"=="7" goto :QA
+goto :GENIE
+
+:GENIE
+echo.
+echo  Astuces Genie World v3 : V = Dicter ton monde ^| +Editer = Modifier en direct ^| S = Exporter Seed LingBot/Matrix-Game !
+python story_engine\launch_all.py --mode genie
+goto :END
 
 :ESCAPE
 echo.
@@ -33,7 +41,7 @@ goto :END
 
 :GALERIE
 echo.
-echo  Astuces : Fleches = Carrousel ^| E = Escape Games ^| V = Micro Live ^| J = Cerveau JEPA ^| C = Film MP4 ^| X = VR Quest 3S
+echo  Astuces : Fleches = Carrousel ^| E = Escape Games ^| W = Genie World v3 ^| V = Micro Live ^| J = JEPA ^| C = Film MP4 ^| X = VR Quest 3S
 python story_engine\launch_all.py --mode galerie
 goto :END
 
@@ -56,7 +64,9 @@ python story_engine\launch_all.py --mode movie
 goto :END
 
 :QA
-if exist "renders\movies" (
+if exist "renders\genie_seeds" (
+    start "" explorer "renders\genie_seeds"
+) else if exist "renders\movies" (
     start "" explorer "renders\movies"
 ) else (
     start "" explorer "docs\images"

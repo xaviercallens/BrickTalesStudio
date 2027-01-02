@@ -21,6 +21,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "world_genie"))
+import genie_world_bridge  # noqa: E402
 import live_voice_commands  # noqa: E402
 import movie_exporter  # noqa: E402
 import voice_bridge  # noqa: E402
@@ -127,6 +129,27 @@ class VoiceDirectorHandler(BaseHTTPRequestHandler):
             movie_dir = sb_path.parent
             out_mp4 = movie_dir / f"{sb.get('slug', 'bricktales_film')}.mp4"
             res = movie_exporter.mux_movie_mp4(movie_dir / "frames", sb, out_mp4, fps=fps)
+            self._send_json(res, status=200)
+            return
+
+        if self.path == "/api/genie/generate":
+            prompt = str(data.get("prompt", "")).strip()
+            res = genie_world_bridge.generate_world_graph(prompt)
+            self._send_json(res, status=200)
+            return
+
+        if self.path == "/api/genie/edit":
+            world = data.get("world", {})
+            edit_txt = str(data.get("edit", "")).strip()
+            res = genie_world_bridge.edit_world_graph(world, edit_txt)
+            self._send_json(res, status=200)
+            return
+
+        if self.path == "/api/genie/export-seed":
+            img_p = Path(str(data.get("image_path", "")))
+            prompt = str(data.get("prompt", "Monde LEGO BrickTales"))
+            slug = str(data.get("slug", "lego_seed"))
+            res = genie_world_bridge.export_genie_seed_pack(img_p, prompt, slug=slug)
             self._send_json(res, status=200)
             return
 

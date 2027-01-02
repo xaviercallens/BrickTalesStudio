@@ -264,6 +264,12 @@ func _build_ui() -> void:
 	header_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title_row.add_child(header_lbl)
 
+	var genie_btn := Button.new()
+	genie_btn.text = "Genie World v3 (W)"
+	genie_btn.add_theme_stylebox_override("normal", _make_card_style(Color("#0E7490"), Color("#67E8F9"), 2))
+	genie_btn.pressed.connect(_open_genie_scene)
+	title_row.add_child(genie_btn)
+
 	var esc_btn := Button.new()
 	esc_btn.text = "Escape Games (E)"
 	esc_btn.add_theme_stylebox_override("normal", _make_card_style(Color("#BE123C"), Color("#FDA4AF"), 2))
@@ -784,6 +790,10 @@ func _open_escape_scene() -> void:
 	get_tree().change_scene_to_file("res://scenes/EscapeGame.tscn")
 
 
+func _open_genie_scene() -> void:
+	get_tree().change_scene_to_file("res://scenes/GenieWorld.tscn")
+
+
 func _on_voice_text_submitted(txt: String) -> void:
 	var cleaned := txt.strip_edges()
 	if cleaned.is_empty():
@@ -936,6 +946,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				_open_movie_scene()
 			KEY_E:
 				_open_escape_scene()
+			KEY_W:
+				_open_genie_scene()
 
 
 func _process(delta: float) -> void:

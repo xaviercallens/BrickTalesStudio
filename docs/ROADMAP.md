@@ -88,3 +88,11 @@ flowchart LR
 - **Livrables :**
   - **11 missions thématiques** (`story_engine/catalog/escape_missions_11.json`) : *Agent Secret (bombe & lasers)*, *Galaxie (prisonnier BRIK-2 à libérer)*, *Pirates (coffre au trésor)*, *Ingénieurs (fusée en surchauffe)*, *Monde Cubique*, *Super-Héros*, *Super Génial*, *Château Médiéval*, *Temple Jungle*, *Base Polaire*, *Circuit Turbo*.
   - **Moteur d'énigmes 3D physique** (`godot_project/scripts/escape_room_engine.gd`) : 2 dalles de pression coopératives + barrière laser Jolt + 3 bornes de code couleur séquence + clé collectible + 3 objectifs finaux animés (`bomb`, `prisoner`, `treasure`) + compte à rebours et indices vocaux FR HD.
+
+### Version 3.0 — BrickTales « Genie World » (World Models Open-Source Hybrides) *(FONDATION LIVRÉE — v3.0.0)*
+- **Architecture complète :** voir [docs/ARCHITECTURE_V3_GENIE_WORLD.md](docs/ARCHITECTURE_V3_GENIE_WORLD.md) (comparatif **HY-World 2.0/3**, **Matrix-Game 4.0**, **LingBot-World 2.0**, **NVIDIA Cosmos 3** & matrice RTX 2070 8 Go / T4 / RTX 5080).
+- **Livrables `v3.0.0` :**
+  - **Compositeur Sémantique de Mondes 3D Infinis** (`world_genie/genie_world_bridge.py` + `GenieWorld.tscn`) inspiré *Hy-World 3* : génération et édition vocale incrémentale de mondes LEGO 3D persistants avec physique Jolt.
+  - **Import `.glb` HY-World 2.0** via `OasisBrickFoundry` (collisions Jolt + shader ABS verni).
+  - **Exporteur de Packs Image-to-World Seed** (`1280×720` LingBot-World 2.0 / Reactor & `864×480` Matrix-Game 4.0).
+- **Jalons suivants :** `v3.1` Brickifier 3DGS/Mesh HY-World → LDraw · `v3.2` Streaming WebSocket Matrix-Game 4.0 + *GameWorld Score* · `v3.3` Pont Cosmos 3 Edge & VR Quest 3S hybride.
