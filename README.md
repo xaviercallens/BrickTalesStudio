@@ -30,6 +30,10 @@
 | :---: |
 | ![Les 100 personnages LEGO en 6 catégories](docs/images/all_100_characters_6cats_sheet.jpg) |
 
+| **VR / Réalité Mixte Meta Quest 3S : Diorama sur Table (1:18)** | **VR Meta Quest 3S : Immersion Taille Minifig (1:1) + Sabre en Main !** |
+| :---: | :---: |
+| ![Mode Diorama sur Table Meta Quest 3S](docs/images/vr_quest3s_tabletop_diorama.jpg) | ![Mode Immersion Taille Minifig Meta Quest 3S avec sabre laser](docs/images/vr_quest3s_minifig_immersion.jpg) |
+
 | Duel 3D Éclairci + Points de Vie (`100 PV`, `-5 PV/coup`) | Sabres LED Polycarbonate (4 couleurs) |
 | :---: | :---: |
 | ![Duel éclairci avec barres de vie 100 PV](docs/images/duel_100pv_bright.jpg) | ![Vitrine des sabres laser LED en briques](docs/images/sabers_led_showcase.jpg) |
@@ -60,9 +64,10 @@ cd BrickTalesStudio
 ### 3. Lancer BrickTales Studio en 1 clic !
 - **Lanceur unifié tout-en-un (recommandé) :** double-cliquez sur **`LANCER_BRICKTALES.cmd`** !
   - Démarre automatiquement le serveur **Voix FR HD** (`Remy HD`, `Vivienne HD`, `Eloise`) & **Conteur IA** local (`127.0.0.1:8745`), puis vous laisse choisir en 1 touche :
-    - **`1` — Galerie 100 Héros & 10 Grandes Scènes (72 × 64 m) + Carrousel 3D** *(défaut)* : 6 catégories, 10 mondes multi-niveaux avec escaliers, tenons à collecter & caisses Force, voix FR (`V`), mouvements (`M`), vue panoramique (`P`), arène jouable (`Entrée`).
+    - **`1` — Galerie 100 Héros & 10 Grandes Scènes (72 × 64 m) + Carrousel 3D** *(défaut)* : 6 catégories, 10 mondes multi-niveaux avec escaliers, tenons à collecter, caisses Force, **Co-op 2 manettes USB**, voix FR (`V`), mouvements (`M`), vue panoramique (`P`), arène jouable (`Entrée`).
     - **`2` — Film Duel 3 Minutes + Barres 100 PV (`-5 PV/coup`) + Conteur IA (`H`) + Mode Jeu (`G`)**.
-    - **`3` — Studio Conteur Libre** (`MainStudio.tscn`) · **`4` — Ouvrir les Vidéos & Images QA**.
+    - **`3` — Mode VR / Réalité Mixte Meta Quest 3S (`BrickTalesXR.tscn`, OpenXR)** : Diorama sur Table (1:18 Passthrough) ↔ Immersion Taille Minifig (1:1 avec Sabre LED en main droite !).
+    - **`4` — Studio Conteur Libre** (`MainStudio.tscn`) · **`5` — Ouvrir les Vidéos & Images QA**.
 - **Raccourcis directs :** `lancer_galerie_100_heros.cmd` (Galerie), `lancer_studio_vocal.cmd` (Duel Vocal), ou `lancer_demo_combat_3min.cmd` (mode 100 % Godot seul) :
 ```bash
 godot --path godot_project scenes/StudioGallery.tscn
@@ -103,10 +108,10 @@ Voir le détail complet dans [docs/ROADMAP.md](docs/ROADMAP.md) et [docs/IMPLEME
 
 - [x] **Étape 1 (`v0.1` → `v0.4`) :** 27 vraies pièces **LDraw CC BY 4.0**, personnages articulés, shader plastique ABS verni & sabres LED polycarbonate, **Jolt Physics**, transitions fluides du 2e ordre, **Coup Laser 120° rentrant**, **Grands Double-Sauts**, **Pouvoir de la Force (saisir & jeter des objets)**, démo chorégraphiée de 3:00 exactes, mode jeu manette USB et **studio QA vidéo 10 FPS**.
 - [x] **Étape 2 (`v0.5` → `v0.7`) :** **Voix françaises naturelles HD, Conteur IA enfant, 100 Personnages & 10 Scènes 3D avec Galerie Carrousel** (`lancer_galerie_100_heros.cmd` & `lancer_studio_vocal.cmd`) : 54 pièces officielles LDraw CC BY 4.0, 100 héros en 6 univers (*Galaxie, Cubique, Corsaires, Ingénieurs, Super-Héros, Rigolos Super Génial*), 10 scènes 3D jouables, résolveur narratif vocal automatique, voix naturelles HD sans effet métallique (Remy/Vivienne/Eloise), décor éclairci, **Points de Vie (`100 PV`, `-5 PV/coup`)**, transitions $C^2$ et QA images + courtes vidéos 10 FPS !
-- [ ] **Étape 3a :** Caméras cinéma avancées (`PhantomCamera`), fonderie `.glb` (LDraw / Blender) et mode co-op 2 joueurs (2 manettes USB).
+- [x] **Étape 3a (`v0.8` → `v0.9`) :** **Grandes scènes 72 × 64 m + briques `ReadyPlayerTogether`** : addon MIT **`PhantomCamera`**, fonderie runtime `.glb`/`.gltf` (`oasis_brick_foundry.gd`), gouverneur VRAM RTX 2070 / Quest 3S (`oasis_vram_governor.gd`) et **mode Co-op 2 joueurs** (2 manettes USB) !
 - [ ] **Étape 3b (Physique & Cerveau JEPA) :** Migration vers `Skeleton3D` + `SpringBoneSimulator3D` (cape/inertie) + `SkeletonIK3D` (parades adaptatives & pieds sur marches) et pont WebSocket léger **EB-JEPA** (avec repli heuristique pur GDScript).
 - [ ] **Étape 4 :** **Consignes vocales en direct** au micro (*« Léo, saute sur le pont et soulève la caisse ! »*) exécutées immédiatement en 3D.
-- [ ] **Étape 5 :** **Réalité Virtuelle & Réalité Mixte (Meta Quest 3S)** + export **ONNX** embarqué — poser le diorama en briques sur la table du salon ou entrer dedans à taille minifig !
+- [x] **Étape 5 (`v0.9`) :** **Réalité Virtuelle & Réalité Mixte Meta Quest 3S (`OpenXR`)** (`BrickTalesXR.tscn`, `export_presets.cfg` Android APK + PCVR) — **Mode Diorama sur Table (1:18 Passthrough MR)** ↔ **Mode Immersion Taille Minifig (1:1 avec sabre laser en main droite !)** *(export ONNX JEPA embarqué prévu après l'Étape 3b)*.
 - [ ] **Étape 6 :** **Studio de Court-Métrage Vocal** — dicter les scènes et les personnages à la voix, monter son petit film et l'exporter en **MP4**.
 
 ---
@@ -118,7 +123,7 @@ Voir le détail complet dans [docs/ROADMAP.md](docs/ROADMAP.md) et [docs/IMPLEME
 - [docs/PHYSICAL_BRICK_MODEL.md](docs/PHYSICAL_BRICK_MODEL.md) — Modèle physique réel LDraw (`1 LDU = 0,4 mm`) & conventions d'articulation.
 - [docs/PHYSICS_AND_TRANSITIONS.md](docs/PHYSICS_AND_TRANSITIONS.md) — Comparatif Jolt Physics et solveur de transitions du 2e ordre.
 - [docs/RESEARCH_AND_REPOS.md](docs/RESEARCH_AND_REPOS.md) — Meilleurs dépôts open-source LDraw, Blender, rigging et voix.
-- [docs/RIGHTS_AND_LICENSES.md](docs/RIGHTS_AND_LICENSES.md) — Guide clair sur les droits, LDraw CC BY 4.0 et la propriété intellectuelle.
+- [docs/RIGHTS_AND_LICENSES.md](docs/RIGHTS_AND_LICENSES.md) & [docs/THIRD_PARTY_LICENSES.md](docs/THIRD_PARTY_LICENSES.md) — Guide sur les droits, LDraw CC BY 4.0, ReadyPlayerTogether, OpenXR et la propriété intellectuelle.
 - [CONTRIBUTING.md](CONTRIBUTING.md) & [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) — Comment participer en famille ou comme développeur.
 
 ---

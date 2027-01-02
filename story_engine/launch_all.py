@@ -23,6 +23,7 @@ SCENES = {
     "galerie": "res://scenes/StudioGallery.tscn",
     "duel": "res://scenes/DuelDemo.tscn",
     "studio": "res://scenes/MainStudio.tscn",
+    "xr": "res://scenes/BrickTalesXR.tscn",
 }
 
 
@@ -55,6 +56,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Lanceur unifié BrickTales Studio")
     parser.add_argument("--mode", choices=list(SCENES.keys()), default="galerie")
     parser.add_argument("--preset", default=os.environ.get("BRICKTALES_VOICE_PRESET", "naturel_hd"))
+    parser.add_argument("--openxr", action="store_true", help="Active le casque OpenXR (Meta Quest 3S Link / SteamVR)")
     parser.add_argument("--dry-run", action="store_true", help="Vérifie l'environnement sans ouvrir Godot")
     args = parser.parse_args()
 
@@ -94,9 +96,13 @@ def main() -> int:
         print("[BrickTales] Serveur Vocal & Conteur IA déjà actif.")
 
     print(f"[BrickTales] Lancement de {scene_res} ...")
+    godot_cmd = [godot, "--path", str(ROOT_DIR / "godot_project")]
+    if args.openxr:
+        godot_cmd.extend(["--xr-mode", "on"])
+    godot_cmd.append(scene_res)
     try:
         res = subprocess.run(
-            [godot, "--path", str(ROOT_DIR / "godot_project"), scene_res],
+            godot_cmd,
             cwd=str(ROOT_DIR),
             check=False,
         )
