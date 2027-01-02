@@ -55,7 +55,7 @@ def resolve_voice_prompt(prompt: str, max_chars: int = 3) -> Dict[str, Any]:
         "galaxie": ("star", "jedi", "sabre", "galaxie", "droide", "force", "spatial", "leo", "zara", "brik"),
         "cubique": ("minecraft", "cube", "cubique", "mineur", "pioche", "diamant", "bloc", "alex"),
         "corsaires": ("pirate", "corsaire", "caraibes", "bateau", "tresor", "barbe", "moussaillon", "sirene"),
-        "ingenieurs": ("ingenieur", "inventeur", "fusee", "mecano", "robot", "astronaute", "chimiste"),
+        "ingenieurs": ("ingenieur", "inventeur", "fusee", "mecano", "robot", "astronaute", "chimiste", "agent", "secret", "espion", "laser", "bombe"),
         "super_heros": ("super", "heros", "avenger", "bouclier", "armure", "eclair", "ninja", "titan"),
         "rigolos": ("rigolo", "genial", "emile", "chef", "pizza", "dj", "guitare", "magicien", "clown", "dino", "chat", "roi", "reine", "police"),
     }
